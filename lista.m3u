@@ -50,7 +50,7 @@ https://hls.tvabierta.net/hls/029.m3u8
 #EXTINF:-1 group-title="DOMINICANOS",Teleuniverso 29
 https://hls.tvabierta.net/hls/029.m3u8
 #EXTINF:-1 tvg-logo="https://tvabierta.net/supercanal.png" group-title="DOMINICANOS",Supercanal
-https://cnn.hostlagarto.com/supercanalhd/playlist.m3u8
+https://ca.tvabierta.net/033.m3u8
 #EXTINF:-1 tvg-logo="https://i.imgur.com/edOXXr0.png" group-title="DOMINICANOS",Cdndeportes
 https://hls.tvabierta.net/hls/036.m3u8
 #EXTINF:-1 tvg-logo="https://tvabierta.net/037.png" group-title="DOMINICANOS",CDN 37
