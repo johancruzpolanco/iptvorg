@@ -198,7 +198,7 @@ https://hls.tvabierta.net/hls/tvquisqueya.m3u8
 #EXTINF:-1 tvg-logo="https://tvabierta.net/tvs.png" group-title="DOMINICANOS",Tvs
 https://imagenuniversaltv.net:3741/live/tvslive.m3u8
 #EXTINF:-1 tvg-logo="https://tvabierta.net/vallenuevotv.png" group-title="DOMINICANOS",Vallenuevotv
-https://vtm1.msinteractiva.com/vallenuevotv/vallenuevotv/playlist.m3u8
+https://stmv6.voxtvhd.com.br/vallenuevotv/vallenuevotv/playlist.m3u8
 #EXTINF:-1 tvg-logo="https://tvabierta.net/vallevision.png" group-title="DOMINICANOS",Vallevisión
 https://streaming.telecablecentral.com.do/Vallevision/ValleHD/playlist.m3u8
 #EXTINF:-1 tvg-logo="https://tvabierta.net/vegateve.png" group-title="DOMINICANOS",Vega Teve
