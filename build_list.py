@@ -45,9 +45,12 @@ NOTAS DE MANTENIMIENTO
     token va firmado con PROXY_KEY, que tiene que ser el MISMO secreto en el
     repo (Settings > Secrets > Actions) y en el Worker. Sin el, esos canales
     se publican como vienen (y solo funcionan en VLC y similares).
-  - Color Vision (009) y Telesistema 11 (011) van fijos a hls.tvabierta.net
+  - Color Vision (009) y Telesistema 11 (011) van SIEMPRE a hls.tvabierta.net
     (por peticion del usuario, 05/12/2026), no al enlace de la API
-    (cdn4.wind.do), que queda como alternativa para el --check.
+    (cdn4.wind.do). Llevan "sin_alternativas": desde el 03/12/2026
+    hls.tvabierta.net falla el --check desde GitHub Actions (Teleantillas
+    pasa a su alternativa), y con alternativas se publicaba el de wind.do.
+    Asi no toman ninguna (ni las de iptv-org) y se publican aunque fallen.
   - Teleuniverso 29 viene de la API de tvabierta (por peticion del usuario).
     Esta en RESPALDOS: si la API no lo trae (o no responde) se usa el enlace
     fijo de hls.tvabierta.net.
@@ -233,20 +236,24 @@ CHANNELS = [
         "name": "Color Visión",
         "number": 9,
         "api_name": "colorvision",
-        # Directo de tvabierta (por peticion del usuario). La senal oficial
-        # (la que trae la API) queda de repuesto si falla con --check.
+        # SIEMPRE directo de tvabierta (por peticion del usuario): sin
+        # alternativas, aunque falle el --check (ver NOTAS).
         "url": "https://hls.tvabierta.net/hls/009.m3u8",
-        "alternatives": ["https://cdn4.wind.do/streams/colorvision/colorvision_master.m3u8"],
+        "sin_alternativas": True,
+        # Enlace que trae la API para este canal: no se importa aparte.
+        "enlaces_api": ["https://cdn4.wind.do/streams/colorvision/colorvision_master.m3u8"],
         "logo": "https://tvabierta.net/009.png",
     },
     {
         "name": "Telesistema 11",
         "number": 11,
         "api_name": "telesistema",
-        # Directo de tvabierta (por peticion del usuario). La senal oficial
-        # (la que trae la API) queda de repuesto si falla con --check.
+        # SIEMPRE directo de tvabierta (por peticion del usuario): sin
+        # alternativas, aunque falle el --check (ver NOTAS).
         "url": "https://hls.tvabierta.net/hls/011.m3u8",
-        "alternatives": ["https://cdn4.wind.do/streams/telesistema/telesistema_master.m3u8"],
+        "sin_alternativas": True,
+        # Enlace que trae la API para este canal: no se importa aparte.
+        "enlaces_api": ["https://cdn4.wind.do/streams/telesistema/telesistema_master.m3u8"],
         "logo": "https://tvabierta.net/011.png",
     },
     {
@@ -688,7 +695,8 @@ def cargar_canales(data):
     # veces aunque tvabierta lo renombre ("Antena7" -> "Antena 7 HD").
     propios = {clave_nombre(c["api_name"]) for c in CHANNELS if c.get("api_name")}
     enlaces_propios = {u for c in CHANNELS
-                       for u in [c["url"]] + c.get("alternatives", [])}
+                       for u in [c["url"]] + c.get("alternatives", [])
+                       + c.get("enlaces_api", [])}
     respaldos = {clave_nombre(c["api_name"]): c for c in RESPALDOS}
     canales = [dict(c) for c in CHANNELS]
     for c in canales:
@@ -969,7 +977,7 @@ class Duplicados:
             for n in (ch["name"], ch.get("api_name")):
                 if n:
                     self.dom_clave.setdefault(clave_canal(n), ch)
-            for u in [ch["url"]] + ch.get("alternatives", []):
+            for u in [ch["url"]] + ch.get("alternatives", []) + ch.get("enlaces_api", []):
                 self.dom_enlace.setdefault(clave_enlace(u), ch)
         self.ids, self.enlaces, self.nombres, self.nombres_pais = set(), set(), set(), set()
         self._nuevos = []
@@ -1235,7 +1243,7 @@ def anadir_alternativa(ch, block, proxy, key):
     Los de Telemicro (proxy_path) no toman ninguna: las de iptv-org van al
     mismo servidor por /h/ y live2, que falla (ver NOTAS).
     """
-    if ch.get("proxy_path"):
+    if ch.get("proxy_path") or ch.get("sin_alternativas"):
         return
     if necesita_cabeceras(block):
         if not key:
@@ -1260,6 +1268,9 @@ def check_with_alternatives(channel):
     # Cualquier otro fallo (caido, 404, sin segmentos) sigue a la alternativa.
     if channel.get("ignorar_403") and "HTTP 403" in msg:
         return True, "sin verificar (%s: bloqueo a GitHub, se publica igual)" % msg
+    # Fijo a peticion del usuario: se publica este enlace aunque falle.
+    if channel.get("sin_alternativas"):
+        return True, "sin verificar (%s; fijo, se publica igual)" % msg
     for alt in channel.get("alternatives", []):
         ok_alt, msg_alt = check_stream({"name": channel["name"], "url": alt})
         if ok_alt:
