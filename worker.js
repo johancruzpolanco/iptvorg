@@ -171,6 +171,31 @@ const PLUTO_TOKEN_TTL_MS = 6 * 60 * 60 * 1000;
 
 let plutoSession = null; // { at, token, stitcher, params }
 
+// --- tvabierta (sesion con cookie) ---
+//
+// Desde ~05/12/2026 tvabierta sirve sus canales desde nodos de EE.UU./Canada
+// detras de una sesion: POST /api/tv/secure/session da una cookie (dominio
+// .tvabierta.net); con ella, /secure-route/<canal> dice que nodo toca y
+// /secure-hls/<canal>.m3u8 da la senal (los .ts tambien piden la cookie). Su
+// web lo hace sola; un reproductor externo no, y /hls/<x>.m3u8 le da 401. Este
+// Worker mantiene la sesion y sirve la senal reescrita para que el master, las
+// variantes y los segmentos pasen por aqui (la cookie viaja en cada peticion).
+//
+// Uso:  https://<tu-worker>.workers.dev/tva/011.m3u8  (estado: /tva/estado)
+const TVA_SESSION_URL = "https://tvabierta.net/api/tv/secure/session";
+const TVA_ROUTE_BASE = "https://hls.tvabierta.net/secure-route/";
+const TVA_SECURE_HOSTS = new Set([
+  "hls-us2.tvabierta.net",
+  "hls-us.tvabierta.net",
+  "ca.tvabierta.net",
+]);
+// La web la renueva a los 5 min; a los 4 nunca caduca a mitad de peticion.
+const TVA_SESSION_TTL_MS = 4 * 60 * 1000;
+// /tva/<canal>.m3u8 (entrada) y /tvap?u=<url absoluta> (variantes y segmentos).
+const TVA_ROUTE = /^\/tva\/([A-Za-z0-9_-]+)\.m3u8$/;
+
+let tvaSession = null; // { at, cookie }
+
 // Cache en memoria del isolate. Si Cloudflare lo recicla se vuelve a resolver.
 let taVideo = { id: null, at: 0 };
 let taMaster = null;
@@ -205,7 +230,9 @@ export default {
           (key ? "por el Worker (/h/...)" : "SIN PROXY (falta el secreto PROXY_KEY)") + "\n" +
           "Teleantillas:  " + url.origin + "/teleantillas/playlist.m3u8" +
           "  (estado: " + url.origin + "/teleantillas/estado)\n" +
-          "Pluto TV:  " + url.origin + "/pluto/<id>.m3u8\n",
+          "Pluto TV:  " + url.origin + "/pluto/<id>.m3u8\n" +
+          "tvabierta (sesion):  " + url.origin + "/tva/011.m3u8" +
+          "  (estado: " + url.origin + "/tva/estado)\n",
         { status: 200, headers: { "Content-Type": "text/plain", ...CORS } }
       );
     }
@@ -303,6 +330,27 @@ export default {
         return await pluto(pl[1]);
       } catch (err) {
         return new Response("Pluto TV: " + err.message, { status: 502, headers: CORS });
+      }
+    }
+
+    if (url.pathname === "/tva/estado") {
+      return tvaStatus();
+    }
+
+    const tva = url.pathname.match(TVA_ROUTE);
+    if (tva) {
+      try {
+        return await tvaChannel(tva[1], request, url.origin);
+      } catch (err) {
+        return new Response("tvabierta: " + err.message, { status: 502, headers: CORS });
+      }
+    }
+
+    if (url.pathname === "/tvap") {
+      try {
+        return await tvaProxy(request, url);
+      } catch (err) {
+        return new Response("tvabierta: " + err.message, { status: 502, headers: CORS });
       }
     }
 
@@ -896,6 +944,165 @@ function playlistResponse(body) {
     headers: {
       "Content-Type": "application/vnd.apple.mpegurl",
       "Cache-Control": "no-cache, no-store, must-revalidate",
+      ...CORS,
+    },
+  });
+}
+
+// ---------------------------------------------------------------------------
+// tvabierta (sesion con cookie)
+// ---------------------------------------------------------------------------
+
+/** Cookie de sesion de tvabierta (dominio .tvabierta.net), renovada cada 4 min. */
+async function tvaCookie(force) {
+  if (!force && tvaSession && Date.now() - tvaSession.at < TVA_SESSION_TTL_MS) {
+    return tvaSession.cookie;
+  }
+  const r = await fetch(TVA_SESSION_URL, {
+    method: "POST",
+    headers: {
+      "User-Agent": USER_AGENT,
+      Accept: "*/*",
+      Origin: "https://tvabierta.net",
+      Referer: "https://tvabierta.net/",
+    },
+  });
+  // El runtime de Workers expone varias Set-Cookie con getSetCookie().
+  let cookies = [];
+  if (typeof r.headers.getSetCookie === "function") {
+    cookies = r.headers.getSetCookie();
+  } else {
+    const sc = r.headers.get("set-cookie");
+    if (sc) cookies = [sc];
+  }
+  const jar = cookies.map((c) => c.split(";")[0].trim()).filter(Boolean).join("; ");
+  if (!r.ok || !jar) {
+    throw new Error("no dio sesion (HTTP " + r.status + ")");
+  }
+  tvaSession = { at: Date.now(), cookie: jar };
+  return jar;
+}
+
+/** Pide target al origen con la cookie de sesion y el Range del cliente. */
+async function tvaFetch(target, request, force) {
+  const cookie = await tvaCookie(force);
+  const headers = new Headers({
+    "User-Agent": USER_AGENT,
+    Accept: "*/*",
+    Origin: "https://tvabierta.net",
+    Referer: "https://tvabierta.net/",
+    Cookie: cookie,
+  });
+  const range = request && request.headers.get("Range");
+  if (range) headers.set("Range", range);
+  return fetch(target, {
+    method: (request && request.method) || "GET",
+    headers,
+    redirect: "follow",
+  });
+}
+
+/** /secure-route/<canal> -> URL absoluta del master en el nodo asignado. */
+async function tvaResolve(name, force) {
+  const r = await tvaFetch(TVA_ROUTE_BASE + name, null, force);
+  if (!r.ok) throw new Error("secure-route " + name + ": HTTP " + r.status);
+  const data = await r.json().catch(() => null);
+  let origin;
+  try {
+    origin = new URL(data.url);
+  } catch (err) {
+    throw new Error("secure-route sin url");
+  }
+  if (origin.protocol !== "https:" || !TVA_SECURE_HOSTS.has(origin.hostname)) {
+    throw new Error("nodo no permitido: " + (data && data.url));
+  }
+  return origin.origin + "/secure-hls/" + name + ".m3u8";
+}
+
+/** /tva/<canal>.m3u8: resuelve el nodo, pide el master y lo reescribe. */
+async function tvaChannel(name, request, self) {
+  let r = null;
+  let media = null;
+  let lastError = null;
+  // Si la cookie caduco (401/403) se renueva y se reintenta una vez.
+  for (const force of [false, true]) {
+    try {
+      media = await tvaResolve(name, force);
+      r = await tvaFetch(media, request, force);
+    } catch (err) {
+      lastError = err;
+      r = null;
+      continue;
+    }
+    if ((r.status === 401 || r.status === 403) && !force) continue;
+    break;
+  }
+  if (!r) throw lastError || new Error("sin respuesta");
+  return tvaDeliver(r, media, request, self);
+}
+
+/** /tvap?u=<url absoluta>: variantes y segmentos, con la cookie puesta. */
+async function tvaProxy(request, url) {
+  let target;
+  try {
+    target = new URL(url.searchParams.get("u") || "");
+  } catch (err) {
+    return new Response("Ruta invalida", { status: 400, headers: CORS });
+  }
+  if (target.protocol !== "https:" || !TVA_SECURE_HOSTS.has(target.hostname)) {
+    return new Response("Ruta no permitida", { status: 403, headers: CORS });
+  }
+  let r = await tvaFetch(target.href, request, false);
+  if (r.status === 401 || r.status === 403) {
+    r = await tvaFetch(target.href, request, true);
+  }
+  return tvaDeliver(r, target.href, request, url.origin);
+}
+
+/** Pasa la respuesta: si es .m3u8 reescribe sus URLs por /tvap; si no, tal cual. */
+async function tvaDeliver(r, base, request, self) {
+  const ctype = r.headers.get("Content-Type") || "";
+  const isM3U8 =
+    /mpegurl/i.test(ctype) || new URL(base).pathname.endsWith(".m3u8");
+  if ((request && request.method === "HEAD") || !r.ok || !isM3U8) {
+    return passThrough(r, base);
+  }
+  const finalBase = r.url || base;
+  const wrap = (u) =>
+    self + "/tvap?u=" + encodeURIComponent(new URL(u, finalBase).href);
+  const body = (await r.text())
+    .split(/\r?\n/)
+    .map((line) => {
+      if (!line) return line;
+      if (line.startsWith("#")) {
+        return line.replace(/URI="([^"]+)"/, (_, u) => 'URI="' + wrap(u) + '"');
+      }
+      return wrap(line);
+    })
+    .join("\n");
+  return playlistResponse(body);
+}
+
+/** Texto para comprobar a mano, tras desplegar, si la sesion funciona. */
+async function tvaStatus() {
+  let body;
+  try {
+    const media = await tvaResolve("011", true);
+    const r = await tvaFetch(media, null, false);
+    body =
+      "OK: sesion de tvabierta activa.\n" +
+      "Telesistema (011) -> " + media + "\n" +
+      "El master respondio HTTP " + r.status + ".\n";
+  } catch (err) {
+    body =
+      "FALLO: " + err.message + "\n" +
+      "Si tvabierta bloquea las IPs de Cloudflare, el puente no puede salir.\n";
+  }
+  return new Response(body, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "no-store",
       ...CORS,
     },
   });
