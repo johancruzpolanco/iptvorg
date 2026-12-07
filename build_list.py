@@ -45,15 +45,27 @@ NOTAS DE MANTENIMIENTO
     token va firmado con PROXY_KEY, que tiene que ser el MISMO secreto en el
     repo (Settings > Secrets > Actions) y en el Worker. Sin el, esos canales
     se publican como vienen (y solo funcionan en VLC y similares).
-  - Color Vision (009) y Telesistema 11 (011) van SIEMPRE a hls.tvabierta.net
-    (por peticion del usuario, 05/12/2026), no al enlace de la API
-    (cdn4.wind.do). Llevan "sin_alternativas": desde el 03/12/2026
-    hls.tvabierta.net falla el --check desde GitHub Actions (Teleantillas
-    pasa a su alternativa), y con alternativas se publicaba el de wind.do.
-    Asi no toman ninguna (ni las de iptv-org) y se publican aunque fallen.
+  - hls.tvabierta.net: desde ~05/12/2026 toda esa red exige la sesion con
+    cookie del sitio (POST /api/tv/secure/session; luego /secure-route/<canal>
+    y /secure-hls/<canal>.m3u8). Un reproductor externo no la hace y /hls/<x>
+    .m3u8 le da 401 (en la web de tvabierta si cargan: por eso "cargan en la
+    pagina y no en la lista"). aplicar_tva_bridge() enruta TODO enlace de
+    hls.tvabierta.net por /tva/<x>.m3u8 del Worker, que mantiene la sesion y
+    sirve la senal (ver worker.js). Afecta a RD (Telemedios, Color Vision,
+    Telesistema, Ztv, Antena 21, Teleuniverso, CDN Deportes, Coral, Noticias
+    SIN, Rumba, Tv3, Zol) y a los internacionales que tvabierta re-emite (bein,
+    Fuel TV, CBC Kids, Univision...). Riesgo: si tvabierta llega a bloquear las
+    IPs de Cloudflare, el puente no puede salir (comprobar en /tva/estado).
+  - Color Vision (009) y Telesistema 11 (011) llevan "sin_alternativas" para no
+    caer en el enlace de la API (cdn4.wind.do), que fuera de RD da un slate
+    "regionblock" ("no disponible"). Su url /hls/00X.m3u8 la reescribe el puente.
+  - RTVD (004) y TV Quisqueya tienen fuente propia que NO pide la sesion (RTVD:
+    protvradiostream, oficial de rtvd.gob.do; TV Quisqueya: livescast, la de
+    iptv-org), asi que van directos, sin pasar por el puente.
   - Teleuniverso 29 viene de la API de tvabierta (por peticion del usuario).
-    Esta en RESPALDOS: si la API no lo trae (o no responde) se usa el enlace
-    fijo de hls.tvabierta.net.
+    Esta en RESPALDOS con api_name "teleuniverso" para que case con el canal de
+    la API y lo renombre (antes "teleuniversotv": no casaba y salia duplicado).
+    Su enlace de hls.tvabierta.net lo reescribe el puente igual que los demas.
   - Antena 7 es canal propio: la API de tvabierta lo quito de RD (el 7 paso a
     ser Pulso Vision, 29/09/2026). Su senal oficial no pide cabeceras, asi que
     NO va por el Worker. El enlace se relee de "streamUrl" en su pagina en
@@ -70,14 +82,6 @@ NOTAS DE MANTENIMIENTO
     enlace se relee de "m3u8_url" en la pagina en cada build. El "Telemundo
     Noreste" de tvabierta es la misma senal retransmitida en 432p: se quita
     (ALIAS).
-  - Univision 41 (New York) (CANALES_EXTRA, grupo Generales - Estados Unidos;
-    nombre puesto por peticion del usuario) es la senal de WXTV en
-    UnivisionNow. Desde fuera de EE. UU. da 403 en master, variantes y .ts,
-    asi que todo va por /univision/ del Worker, que sale por Cloudflare en
-    EE. UU. (15/10/2026). La API del reproductor de univision.com
-    (usprauth.univision.com) no sirve: rechaza las IPs de Cloudflare. iptv-org
-    la tiene en la lista de EE. UU. como "UniMas WXTV-DT", pero no en la de
-    espanol.
   - "alternatives": enlaces de repuesto. Con --check, si el principal falla se
     publica el primero de ellos que funcione.
   - NO fijar enlaces de dmcdn.net (Dailymotion): llevan un token sec2(...) que
@@ -191,6 +195,36 @@ PROXY_BASE = os.environ.get("PROXY_BASE", DEFAULT_PROXY).rstrip("/")
 # Secreto compartido con el Worker para firmar los enlaces /h/... (ver NOTAS).
 PROXY_KEY = os.environ.get("PROXY_KEY", "")
 
+# Enlaces de hls.tvabierta.net: desde ~05/12/2026 toda esa red exige la sesion
+# con cookie del sitio (POST /api/tv/secure/session) y da 401 a reproductores
+# externos (solo la web de tvabierta la resuelve). Se enrutan por /tva/ del
+# Worker, que mantiene la sesion y sirve la senal (ver worker.js). Sin proxy se
+# dejan como vienen (no funcionan fuera de la web, pero no hay alternativa).
+TVA_HLS_RX = re.compile(r"^https://hls\.tvabierta\.net/hls/([A-Za-z0-9_-]+)\.m3u8$")
+
+
+def tva_bridge_url(url, proxy):
+    """hls.tvabierta.net/hls/<x>.m3u8 -> <proxy>/tva/<x>.m3u8, o None si no aplica."""
+    if not proxy:
+        return None
+    m = TVA_HLS_RX.match(url or "")
+    return "%s/tva/%s.m3u8" % (proxy, m.group(1)) if m else None
+
+
+def aplicar_tva_bridge(canales, proxy):
+    """Enruta por el Worker (/tva/) cada enlace de hls.tvabierta.net, principal o
+    alternativa. Si no hay proxy no cambia nada."""
+    if not proxy:
+        return canales
+    for c in canales:
+        nuevo = tva_bridge_url(c.get("url"), proxy)
+        if nuevo:
+            c["url"] = nuevo
+        if c.get("alternatives"):
+            c["alternatives"] = [tva_bridge_url(a, proxy) or a
+                                 for a in c["alternatives"]]
+    return canales
+
 # Igual que HDR_SIG_BYTES en worker.js.
 HDR_SIG_BYTES = 16
 
@@ -236,8 +270,10 @@ CHANNELS = [
         "name": "Color Visión",
         "number": 9,
         "api_name": "colorvision",
-        # SIEMPRE directo de tvabierta (por peticion del usuario): sin
-        # alternativas, aunque falle el --check (ver NOTAS).
+        # Senal de tvabierta: el enlace /hls/009.m3u8 se enruta por /tva/ del
+        # Worker (aplicar_tva_bridge), que mantiene la sesion con cookie que el
+        # sitio exige desde ~05/12/2026. sin_alternativas para no caer en el
+        # enlace de la API (wind.do), que fuera de RD da un slate "regionblock".
         "url": "https://hls.tvabierta.net/hls/009.m3u8",
         "sin_alternativas": True,
         # Enlace que trae la API para este canal: no se importa aparte.
@@ -248,8 +284,10 @@ CHANNELS = [
         "name": "Telesistema 11",
         "number": 11,
         "api_name": "telesistema",
-        # SIEMPRE directo de tvabierta (por peticion del usuario): sin
-        # alternativas, aunque falle el --check (ver NOTAS).
+        # Igual que Color Vision: /hls/011.m3u8 se enruta por /tva/ del Worker
+        # (aplicar_tva_bridge). sin_alternativas para no caer en wind.do, que
+        # fuera de RD da el slate "regionblock". Su web oficial usa Dailymotion,
+        # que bloquea las IPs de Cloudflare (no sirve desde el Worker).
         "url": "https://hls.tvabierta.net/hls/011.m3u8",
         "sin_alternativas": True,
         # Enlace que trae la API para este canal: no se importa aparte.
@@ -269,6 +307,28 @@ CHANNELS = [
         # El CDN da 403 a GitHub Actions (y no a los usuarios): ver NOTAS.
         "ignorar_403": True,
         "logo": "https://tvabierta.net/007.png",
+    },
+    {
+        "name": "RTVD",
+        "number": 4,
+        "api_name": "rtvd",
+        # Senal oficial de RTVD (rtvd.gob.do -> protvradiostream, 1080p). La API
+        # de tvabierta da hls.tvabierta.net/hls/004.m3u8, que desde ~05/12/2026
+        # esta tras la sesion con cookie del sitio (POST /api/tv/secure/session)
+        # y responde 401 a reproductores externos (IPTV Smarters, VLC): solo la
+        # pagina de tvabierta lo resuelve. El enlace oficial no pide cabeceras.
+        "url": "https://cdn.protvradiostream.com/canal4rd-1/ngrp:canal4rd-1_all/playlist.m3u8",
+        "logo": "https://tvabierta.net/004.png",
+    },
+    {
+        "name": "TV Quisqueya",
+        "number": 76,
+        "api_name": "tvquisqueya",
+        # Igual que RTVD: la API da hls.tvabierta.net/hls/tvquisqueya.m3u8 (401
+        # tras la sesion). Este enlace (livescast, el que trae iptv-org) no pide
+        # cabeceras y sirve la senal a cualquier reproductor.
+        "url": "https://cloud5.livescast.com:19360/canaltvquisqueya/canaltvquisqueya.m3u8",
+        "logo": "https://tvabierta.net/tvquisqueya.png",
     },
 ]
 
@@ -315,20 +375,6 @@ CANALES_EXTRA = [
         "logo": "https://image.xumo.com/v1/channels/channel/88889716/248x140.png"
                 "?type=color_onBlack",
     },
-    {
-        # Por peticion del usuario: la emisora WXTV entera (no solo noticias),
-        # de UnivisionNow, hasta 1080p. Solo se ve desde EE. UU.: va por el
-        # Worker (ver NOTAS). Sin alternativas a proposito: el enlace directo
-        # pasaria el --check en GitHub (EE. UU.) y daria 403 en RD.
-        "name": "Univision 41 (New York)",
-        "category": "General",
-        "country": "us",
-        "url": "https://streaming-live-fcdn.api.prd.univisionnow.com"
-               "/wxtv/wxtv.isml/hls/wxtv.m3u8",
-        "proxy_path": "/univision/wxtv/wxtv.isml/hls/wxtv.m3u8",
-        "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/"
-                "Logo_Univision_2019.svg/960px-Logo_Univision_2019.svg.png",
-    },
 ]
 
 # Canales que se toman de la API. Aqui solo se fija el nombre con el que se
@@ -336,9 +382,13 @@ CANALES_EXTRA = [
 # (no esta, viene deshabilitado, sin stream, o la API no responde).
 RESPALDOS = [
     {
+        # api_name "teleuniverso" para que case con el canal de la API (que se
+        # llama "Teleuniverso"): asi este respaldo lo renombra a "Teleuniverso
+        # 29" en vez de salir como un segundo canal duplicado. Antes era
+        # "teleuniversotv", que no casaba, y salian los dos.
         "name": "Teleuniverso 29",
         "number": 29,
-        "api_name": "teleuniversotv",
+        "api_name": "teleuniverso",
         "url": "https://hls.tvabierta.net/hls/029.m3u8",
         "logo": "",
     },
@@ -681,7 +731,7 @@ def leer_tvabierta():
         return None
 
 
-def cargar_canales(data):
+def cargar_canales(data, proxy=""):
     """
     Devuelve la lista final del grupo DOMINICANOS: los canales propios mas los
     de la categoria RD de la API (data), ordenados por numero de canal. Los
@@ -704,7 +754,8 @@ def cargar_canales(data):
             resolver_desde_pagina(c)
 
     if data is None:
-        return ordenar(canales + [dict(c) for c in RESPALDOS])
+        return ordenar(aplicar_tva_bridge(
+            canales + [dict(c) for c in RESPALDOS], proxy))
 
     importados = 0
     vistos = set()
@@ -749,7 +800,7 @@ def cargar_canales(data):
                  % (ref["name"], ref["url"]))
             canales.append(dict(ref))
 
-    return ordenar(canales)
+    return ordenar(aplicar_tva_bridge(canales, proxy))
 
 
 def bloque(nombre, url, grupo, logo="", tvg_id="", pais=""):
@@ -1328,11 +1379,11 @@ def main():
                 ch["url"] = proxy + ch["proxy_path"]
         log("Usando proxy para %d canal(es): %s" % (n, proxy))
     else:
-        warn("sin proxy: los canales de Telemicro y Univision 41 no funcionaran "
-             "en Smarters")
+        warn("sin proxy: los canales de Telemicro (y los de tvabierta por /tva/) "
+             "no funcionaran en Smarters")
 
     data = leer_tvabierta()
-    canales = cargar_canales(data)
+    canales = cargar_canales(data, proxy)
 
     key = PROXY_KEY
     if key and not proxy:
@@ -1417,6 +1468,12 @@ def main():
         out_lines.extend(build_block(ch))
     for block in base + pluto + samsung:
         out_lines.extend(block)
+
+    # Ultimo barrido: cualquier enlace de hls.tvabierta.net que haya llegado de
+    # iptv-org, Free-TV o tvabierta_extra (grupos de fuera de RD) tambien por el
+    # Worker; si no, da 401 en el reproductor (ver aplicar_tva_bridge).
+    if proxy:
+        out_lines = [tva_bridge_url(line, proxy) or line for line in out_lines]
 
     try:
         destino = os.path.abspath(args.output)
