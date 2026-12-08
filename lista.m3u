@@ -5331,9 +5331,9 @@ https://tc13.johanecruzpolanco.workers.dev/pluto/5f85ca40eda1b10007b967cd.m3u8
 https://tc13.johanecruzpolanco.workers.dev/pluto/699763787cfe0ffadadd106f.m3u8
 #EXTINF:-1 tvg-id="67a3b45a21af380008133aa4" tvg-logo="https://images.pluto.tv/channels/67a3b45a21af380008133aa4/colorLogoPNG.png" group-title="Pluto TV",Realmadrid TV
 https://tc13.johanecruzpolanco.workers.dev/pluto/67a3b45a21af380008133aa4.m3u8
-#EXTINF:-1 tvg-id="ES700004C8" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES700004C8_20261124T074029SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Runtime Christmas
+#EXTINF:-1 tvg-id="ES700004C8" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES700004C8_20261208T061026SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Runtime Christmas
 https://jmp2.uk/stvp-ES700004C8
-#EXTINF:-1 tvg-id="ES3600002W5" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES3600002W5_20261124T072723SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Vevo Navidad
+#EXTINF:-1 tvg-id="ES3600002W5" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES3600002W5_20261208T061039SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Vevo Navidad
 https://jmp2.uk/stvp-ES3600002W5
 #EXTINF:-1 tvg-id="ES400002P5" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES400002P5_20261124T072646SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Cuéntame cómo pasó
 https://jmp2.uk/stvp-ES400002P5
@@ -5413,7 +5413,7 @@ https://jmp2.uk/stvp-ES2900001DQ
 https://jmp2.uk/stvp-ES2900002JG
 #EXTINF:-1 tvg-id="ES200040YF" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES200040YF_20260127T040143SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Series K DRAMA
 https://jmp2.uk/stvp-ES200040YF
-#EXTINF:-1 tvg-id="ESBD4100001DU" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBD4100001DU_20261102T070311SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",K-Drama+
+#EXTINF:-1 tvg-id="ESBD4100001DU" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBD4100001DU_20261208T060944SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",K-Drama+
 https://jmp2.uk/stvp-ESBD4100001DU
 #EXTINF:-1 tvg-id="ES200041FT" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES200041FT_20261201T052759SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Series K COMEDIA ROMÁNTICA
 https://jmp2.uk/stvp-ES200041FT
@@ -5537,11 +5537,11 @@ https://jmp2.uk/stvp-ESBA3300042Y6
 https://jmp2.uk/stvp-ESBA3300043M0
 #EXTINF:-1 tvg-id="ES1200003SI" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES1200003SI_20260528T055728SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Concerto
 https://jmp2.uk/stvp-ES1200003SI
-#EXTINF:-1 tvg-id="ES2500001F9" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES2500001F9_20241023T143110SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Cool Summer Channel
+#EXTINF:-1 tvg-id="ES2500001F9" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES2500001F9_20261208T060951SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Cool Summer Channel
 https://jmp2.uk/stvp-ES2500001F9
 #EXTINF:-1 tvg-id="ES4400004OX" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES4400004OX_20260609T043006SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Metal.Rocks
 https://jmp2.uk/stvp-ES4400004OX
-#EXTINF:-1 tvg-id="ES700006IP" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES700006IP_20260707T052836SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Rolling Stones Takeover
+#EXTINF:-1 tvg-id="ES700006IP" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES700006IP_20261208T060957SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Rolling Stones Takeover
 https://jmp2.uk/stvp-ES700006IP
 #EXTINF:-1 tvg-id="ES32000027M" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES32000027M_20250729T045050SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",CLIPS don't lie
 https://jmp2.uk/stvp-ES32000027M
@@ -5577,7 +5577,7 @@ https://jmp2.uk/stvp-ESBD130000205
 https://jmp2.uk/stvp-ES17000065P
 #EXTINF:-1 tvg-id="ES4800002OZ" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES4800002OZ_20261124T074023SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Caillou
 https://jmp2.uk/stvp-ES4800002OZ
-#EXTINF:-1 tvg-id="ESBC3900004ED" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBC3900004ED_20250211T014050SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Pocoyó
+#EXTINF:-1 tvg-id="ESBC3900004ED" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBC3900004ED_20261208T061019SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Pocoyó
 https://jmp2.uk/stvp-ESBC3900004ED
 #EXTINF:-1 tvg-id="ES4400005EJ" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES4400005EJ_20251209T004308SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Cry Babies
 https://jmp2.uk/stvp-ES4400005EJ
