@@ -56,6 +56,15 @@ NOTAS DE MANTENIMIENTO
     SIN, Rumba, Tv3, Zol) y a los internacionales que tvabierta re-emite (bein,
     Fuel TV, CBC Kids, Univision...). Riesgo: si tvabierta llega a bloquear las
     IPs de Cloudflare, el puente no puede salir (comprobar en /tva/estado).
+    Desde ~14/12/2026 hay dos sistemas: el de arriba y "canales" (cookie propia
+    por canal en hls-us2 /video/canales/<id>/; Color Vision, Telesistema,
+    Antena 7, Teleuniverso, wapa, zol...; en esos /secure-hls/ da 410 Gone).
+    El Worker prueba cada canal por los dos y recuerda cual sirve, asi que aqui
+    no hay que marcar nada: la lista sigue con /tva/<x>.m3u8 para todos.
+  - Telemicro: desde ~15/12/2026 el master de live4 apunta la variante a
+    https://72.251.5.171:8443/... (certificado valido para la IP, sin Referer ni
+    sesion), asi que el reproductor pide variante y segmentos directo y solo el
+    master pasa por el Worker. Telemicro 5 cambio de "55" a telemicrocast_1080p.
   - Color Vision (009) y Telesistema 11 (011) llevan "sin_alternativas" para no
     caer en el enlace de la API (cdn4.wind.do), que fuera de RD da un slate
     "regionblock" ("no disponible"). Su url /hls/00X.m3u8 la reescribe el puente.
@@ -243,8 +252,10 @@ CHANNELS = [
         "name": "Telemicro 5",
         "number": 5,
         "api_name": "telemicro",
-        "url": "https://live4.telemicro.com.do/live/55/playlist.m3u8",
-        "proxy_path": "/live/55/playlist.m3u8",
+        # El 55 dejo de emitir (~15/12/2026, "Esperando una fuente activa.");
+        # su reproductor (players/5tv/index_pc.php) usa ahora telemicrocast_1080p.
+        "url": "https://live4.telemicro.com.do/live/telemicrocast_1080p/playlist.m3u8",
+        "proxy_path": "/live/telemicrocast_1080p/playlist.m3u8",
         "logo": "https://i.imgur.com/WhgySAk.png",
     },
     {
@@ -260,10 +271,11 @@ CHANNELS = [
         "number": 10,
         "api_name": "teleantillas",
         # tvabierta como principal (por peticion del usuario). Ojo: se reinicia
-        # con frecuencia y puede congelar Smarters. Flussonic de iptv-org de
-        # repuesto (1080p, ventana de 24 s, sin reinicios; solo http).
+        # con frecuencia y puede congelar Smarters. Sin alternativa: el
+        # Flussonic 45.171.108.253/TELEANTILLAS era NTV (iptv-org #59442,
+        # 21/11/2026) y ya da 404; el de tvinsur es Telemundo PR; Dailymotion
+        # ata el enlace a la IP que lo pide y bloquea Cloudflare (15/12/2026).
         "url": "https://hls.tvabierta.net/hls/010.m3u8",
-        "alternatives": ["http://45.171.108.253:8888/TELEANTILLAS/index.m3u8"],
         "logo": "https://tvabierta.net/010.png",
     },
     {
