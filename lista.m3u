@@ -17,6 +17,8 @@ https://tc13.johanecruzpolanco.workers.dev/tva/009.m3u8
 https://tc13.johanecruzpolanco.workers.dev/tva/010.m3u8
 #EXTINF:-1 tvg-logo="https://tvabierta.net/011.png" group-title="DOMINICANOS",Telesistema 11
 https://tc13.johanecruzpolanco.workers.dev/tva/011.m3u8
+#EXTINF:-1 tvg-logo="https://tvabierta.net/teleunion.png" group-title="DOMINICANOS",Teleunión
+https://tc13.johanecruzpolanco.workers.dev/tva/012.m3u8
 #EXTINF:-1 tvg-logo="https://tvabierta.net/012.png" group-title="DOMINICANOS",Ztv
 https://tc13.johanecruzpolanco.workers.dev/tva/ztv.m3u8
 #EXTINF:-1 tvg-logo="https://i.imgur.com/F17zNXh.png" group-title="DOMINICANOS",Telecentro 13
@@ -50,7 +52,7 @@ https://tc13.johanecruzpolanco.workers.dev/tva/037.m3u8
 #EXTINF:-1 tvg-logo="https://tvabierta.net/038.png" group-title="DOMINICANOS",Acento TV
 https://tc13.johanecruzpolanco.workers.dev/tva/038.m3u8
 #EXTINF:-1 tvg-logo="https://tvabierta.net/039.png" group-title="DOMINICANOS",Coral
-https://play.tvabierta.net/today/god/39
+https://tc13.johanecruzpolanco.workers.dev/tva/039.m3u8
 #EXTINF:-1 tvg-logo="https://tvabierta.net/042.png" group-title="DOMINICANOS",Romana TV Canal 42
 https://videoserver.tmcreativos.com:19360/cvmhbyrcat/cvmhbyrcat.m3u8
 #EXTINF:-1 tvg-logo="https://tvabierta.net/teleimpacto.png" group-title="DOMINICANOS",Teleimpacto
@@ -140,7 +142,7 @@ https://cnn.hostlagarto.com/ondatv/index.m3u8
 #EXTINF:-1 tvg-logo="https://tvabierta.net/palmartv.png" group-title="DOMINICANOS",Palmar TV
 https://streamunoapp.com:3255/live/palmartvlive.m3u8
 #EXTINF:-1 tvg-logo="https://tvabierta.net/portaldigital.png" group-title="DOMINICANOS",Portal Digital TV
-https://tc13.johanecruzpolanco.workers.dev/tva/portaldigital.m3u8
+https://edge.essastream.com/portaldigital/index.m3u8
 #EXTINF:-1 tvg-logo="https://tvabierta.net/pulsovision.png" group-title="DOMINICANOS",Pulso Visión
 https://5790d294af2dc.streamlock.net/pulsovision/pulsovision/playlist.m3u8
 #EXTINF:-1 tvg-logo="https://tvabierta.net/puntacanatv.png" group-title="DOMINICANOS",Punta Cana TV
@@ -181,8 +183,6 @@ https://cdnfox.hostlagarto.com/telenord10/index.m3u8
 https://cdnfox.hostlagarto.com/telenord8/index.m3u8
 #EXTINF:-1 tvg-logo="https://tvabierta.net/telenovisa.png" group-title="DOMINICANOS",Telenovisa
 https://cdnfox.hostlagarto.com/telenonisa43/tracks-v1a1/mono.m3u8
-#EXTINF:-1 tvg-logo="https://tvabierta.net/teleunion.png" group-title="DOMINICANOS",Teleunión
-https://server2grupocam.com/teleunion/TU/playlist.m3u8
 #EXTINF:-1 tvg-logo="https://i.imgur.com/ENw9wgk.png" group-title="DOMINICANOS",Televidard
 https://cdnfox.hostlagarto.com/televida/tracks-v1a1/mono.m3u8
 #EXTINF:-1 tvg-logo="https://tvabierta.net/televisiondeleste.png" group-title="DOMINICANOS",Televisión del Este
@@ -5569,8 +5569,6 @@ https://jmp2.uk/stvp-ES1700007B1
 https://jmp2.uk/stvp-ESBC2700009B4
 #EXTINF:-1 tvg-id="ES31000013F" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES31000013F_20260324T034829SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",INTER 24/7
 https://jmp2.uk/stvp-ES31000013F
-#EXTINF:-1 tvg-id="ESBD3200001EG" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBD3200001EG_20261215T040918SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Motorvision
-https://jmp2.uk/stvp-ESBD3200001EG
 #EXTINF:-1 tvg-id="ES51000017V" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES51000017V_20260120T031334SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Rally.TV FAST+
 https://jmp2.uk/stvp-ES51000017V
 #EXTINF:-1 tvg-id="ES3400002PY" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES3400002PY_20250121T012834SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Surf Channel
