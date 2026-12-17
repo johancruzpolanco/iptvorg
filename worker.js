@@ -56,7 +56,7 @@ const ALLOWED_LIVE_PATH = /^\/live\/[A-Za-z0-9_-]+\/[A-Za-z0-9_.-]+$/;
 const UNIVISION_ORIGIN = "https://streaming-live-fcdn.api.prd.univisionnow.com";
 const UNIVISION_REFERER = "https://www.univisionnow.com/";
 const UNIVISION_ROUTE =
-  /^\/univision\/((?:wxtv|unieast|uniwest|kmex|kftr|kuvn|wfut|wltv|wgbo)\/[A-Za-z0-9_=,+%./-]+)$/;
+  /^\/univision\/((?:wxtv|wltv|wgbo|kxln|kuvn|kmex|kftr|unieast|uniwest|galaeast|galawest|tudn)\/[A-Za-z0-9_=,+%./-]+)$/;
 
 // --- Canales con cabeceras (/h/<payload>.<firma>/<ruta>) ---
 const HDR_ROUTE = /^\/h\/([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)(\/.*)$/;

@@ -114,6 +114,42 @@ SAMSUNG_GROUP = "Samsung TV Plus"
 RAKUTEN_ES_URL = "https://www.apsattv.com/rakuten_es.m3u"
 RAKUTEN_GROUP = "Rakuten TV"
 
+LG_URL = "https://www.apsattv.com/lg.m3u"
+XUMO_URL = "https://www.apsattv.com/xumo.m3u"
+
+# Canales de LG Channels (MX/ES/US) verificados con video real desde RD.
+LG_VERIFICADOS = {
+    "123gospanish": ("123 Go! en Español", "Kids"),
+    "5minutecraftsspanish": ("Ideas en 5 Minutos", "Lifestyle"),
+    "artflix": ("Artflix", "Movies"),
+    "cineestrella": ("Cine Estrella", "Movies"),
+    "cnnfast": ("CNN Fast", "News"),
+    "estrellanews": ("Estrella News", "News"),
+    "estrellatv": ("Estrella TV", "Entertainment"),
+    "fueltv": ("Fuel TV", "Sports"),
+    "grjngopelculasdeloeste": ("Grjngo - Películas del Oeste", "Movies"),
+    "infast": ("Infast", "Lifestyle"),
+    "lovewine": ("Love Wine", "Lifestyle"),
+    "moconomy": ("Moconomy Documentales", "Documentary"),
+    "mtrsprt1": ("MTRSPT1 Motorsport", "Sports"),
+    "naturetime": ("Nature Time", "Documentary"),
+    "newkid": ("New K-ID", "Music"),
+    "qwestjazz": ("Qwest TV Jazz", "Music"),
+    "tracelatinaalt": ("Trace Latina", "Music"),
+    "travelxp": ("Travelxp", "Documentary"),
+    "unbeaten": ("Unbeaten Deportes", "Sports"),
+    "watchmojo": ("WatchMojo", "Entertainment"),
+}
+
+# Canales hispanos de Xumo Play sin DRM verificados con video real desde RD.
+XUMO_VERIFICADOS = {
+    "Caso Cerrado": ("Caso Cerrado 24/7", "Entertainment"),
+    "Telemundo Acción": ("Telemundo Acción", "Series"),
+    "AMERICATEVÉ": ("América TeVé (Miami 41)", "Entertainment"),
+    "LUCHA PLUS": ("Lucha Plus", "Sports"),
+    "Cine Romántico": ("Cine Romántico", "Movies"),
+}
+
 # Guias de programacion (EPG XMLTV) para RD, Pluto (MX/AR/CL/ES), Samsung (US/ES) y TDT.
 EPG_URLS = [
     "https://iptv-epg.org/files/epg-do.xml.gz",
@@ -267,18 +303,102 @@ CHANNELS = [
 STREAM_URL_RX = re.compile(r'"streamUrl":"(https?:[^"]+?\.m3u8[^"]*)"')
 M3U8_URL_RX = re.compile(r'm3u8_url&quot;:&quot;(https?:[^\s"<>]+?\.m3u8[^\s"<>]*?)&quot;')
 
-# Canales propios fuera de RD (senales oficiales 1080p de Univision 41 NY y Telemundo NY, PR, Miami y LA).
+# Canales propios fuera de RD (senales oficiales 1080p de Univision/TUDN/Galavision y Telemundo US/PR).
 CANALES_EXTRA = [
     {
         "name": "Univision 41 (New York)",
         "category": "News",
         "country": "us",
         "tvg_id": "Univision.us@East",
+        "en_rd": True,
         "url": "https://streaming-live-fcdn.api.prd.univisionnow.com/wxtv/wxtv.isml/hls/wxtv.m3u8",
         "proxy_path": "/univision/wxtv/wxtv.isml/hls/wxtv.m3u8",
         "alternatives": [
             "https://hls.tvabierta.net/hls/univision.m3u8",
         ],
+        "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/Logo_Univision_2019.svg/960px-Logo_Univision_2019.svg.png",
+    },
+    {
+        "name": "Univision 23 (Miami)",
+        "category": "News",
+        "country": "us",
+        "tvg_id": "Univision.us@WLTVDT",
+        "en_rd": True,
+        "url": "https://streaming-live-fcdn.api.prd.univisionnow.com/wltv/wltv.isml/hls/wltv.m3u8",
+        "proxy_path": "/univision/wltv/wltv.isml/hls/wltv.m3u8",
+        "alternatives": [
+            "http://168.228.44.241:9997/play/a09d/index.m3u8",
+        ],
+        "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/Logo_Univision_2019.svg/960px-Logo_Univision_2019.svg.png",
+    },
+    {
+        "name": "TUDN",
+        "category": "Sports",
+        "country": "us",
+        "tvg_id": "TUDN.us",
+        "en_rd": True,
+        "url": "https://streaming-live-fcdn.api.prd.univisionnow.com/tudn/tudn.isml/hls/tudn.m3u8",
+        "proxy_path": "/univision/tudn/tudn.isml/hls/tudn.m3u8",
+        "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/59/TUDN_Logo.svg/512px-TUDN_Logo.svg.png",
+    },
+    {
+        "name": "Galavisión",
+        "category": "Entertainment",
+        "country": "us",
+        "tvg_id": "Galavision.us@East",
+        "en_rd": True,
+        "url": "https://streaming-live-fcdn.api.prd.univisionnow.com/galaeast/galaeast.isml/hls/galaeast.m3u8",
+        "proxy_path": "/univision/galaeast/galaeast.isml/hls/galaeast.m3u8",
+        "alternatives": [
+            "https://tc13.johanecruzpolanco.workers.dev/univision/galawest/galawest.isml/hls/galawest.m3u8",
+        ],
+        "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/Galavisi%C3%B3n_logo_2019.svg/512px-Galavisi%C3%B3n_logo_2019.svg.png",
+    },
+    {
+        "name": "Univision (Este)",
+        "category": "General",
+        "country": "us",
+        "tvg_id": "Univision.us@East",
+        "url": "https://streaming-live-fcdn.api.prd.univisionnow.com/unieast/unieast.isml/hls/unieast.m3u8",
+        "proxy_path": "/univision/unieast/unieast.isml/hls/unieast.m3u8",
+        "alternatives": [
+            "https://hls.tvabierta.net/hls/univision.m3u8",
+        ],
+        "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/Logo_Univision_2019.svg/960px-Logo_Univision_2019.svg.png",
+    },
+    {
+        "name": "Univision (Oeste)",
+        "category": "General",
+        "country": "us",
+        "tvg_id": "Univision.us@West",
+        "url": "https://streaming-live-fcdn.api.prd.univisionnow.com/uniwest/uniwest.isml/hls/uniwest.m3u8",
+        "proxy_path": "/univision/uniwest/uniwest.isml/hls/uniwest.m3u8",
+        "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/Logo_Univision_2019.svg/960px-Logo_Univision_2019.svg.png",
+    },
+    {
+        "name": "Univision 45 (Houston)",
+        "category": "General",
+        "country": "us",
+        "url": "https://streaming-live-fcdn.api.prd.univisionnow.com/kxln/kxln.isml/hls/kxln.m3u8",
+        "proxy_path": "/univision/kxln/kxln.isml/hls/kxln.m3u8",
+        "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/Logo_Univision_2019.svg/960px-Logo_Univision_2019.svg.png",
+    },
+    {
+        "name": "Univision 23 (Dallas)",
+        "category": "General",
+        "country": "us",
+        "tvg_id": "UniMas.us@KUVNDT",
+        "url": "https://streaming-live-fcdn.api.prd.univisionnow.com/kuvn/kuvn.isml/hls/kuvn.m3u8",
+        "proxy_path": "/univision/kuvn/kuvn.isml/hls/kuvn.m3u8",
+        "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/Logo_Univision_2019.svg/960px-Logo_Univision_2019.svg.png",
+    },
+    {
+        "name": "Univision 66 (Chicago)",
+        "category": "General",
+        "country": "us",
+        "tvg_id": "Univision.us@WGBODT",
+        "url": "https://streaming-live-fcdn.api.prd.univisionnow.com/wgbo/wgbo.isml/hls/wgbo.m3u8",
+        "proxy_path": "/univision/wgbo/wgbo.isml/hls/wgbo.m3u8",
         "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/Logo_Univision_2019.svg/960px-Logo_Univision_2019.svg.png",
     },
     {
@@ -294,9 +414,19 @@ CANALES_EXTRA = [
         "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/Logo_Univision_2019.svg/960px-Logo_Univision_2019.svg.png",
     },
     {
+        "name": "UniMás 46 (Los Ángeles)",
+        "category": "General",
+        "country": "us",
+        "tvg_id": "UniMas.us@KFTRDT",
+        "url": "https://streaming-live-fcdn.api.prd.univisionnow.com/kftr/kftr.isml/hls/kftr.m3u8",
+        "proxy_path": "/univision/kftr/kftr.isml/hls/kftr.m3u8",
+        "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/Logo_UniM%C3%A1s_2021.svg/960px-Logo_UniM%C3%A1s_2021.svg.png",
+    },
+    {
         "name": "Telemundo 47 (New York)",
         "category": "News",
         "country": "us",
+        "en_rd": True,
         "url": "https://d2kowtvrzzi7ps.cloudfront.net/11602/88889716/hls/master.m3u8"
                "?ads.xumo_channelId=88889716a&ads.xumo_streamId=88889716"
                "&ads.csid=nbc_us_PLATFORM_telemundonoticiasnoreste_ssai"
@@ -322,6 +452,7 @@ CANALES_EXTRA = [
         "name": "Telemundo Puerto Rico",
         "category": "News",
         "country": "pr",
+        "en_rd": True,
         "url": "https://d2kowtvrzzi7ps.cloudfront.net/11602/88889718/hls/playlist.m3u8"
                "?ads.xumo_channelId=88889718&ads.xumo_streamId=88889718"
                "&ads.csid=nbc_us_PLATFORM_telemundonoticiaspuertorico_ssai"
@@ -343,6 +474,7 @@ CANALES_EXTRA = [
         "name": "Telemundo 51 (Miami)",
         "category": "News",
         "country": "us",
+        "en_rd": True,
         "url": "https://d2kowtvrzzi7ps.cloudfront.net/11602/88889703/hls/master.m3u8"
                "?ads.xumo_channelId=88889703a&ads.xumo_streamId=88889703"
                "&ads.csid=nbc_us_PLATFORM_telemundonoticiasfl_ssai"
@@ -380,6 +512,34 @@ CANALES_EXTRA = [
             "&ads.caid=TelemundoNoticiasCA",
         ],
         "logo": "https://image.xumo.com/v1/channels/channel/88889714/248x140.png?type=color_onBlack",
+    },
+    {
+        "name": "Telemundo Texas",
+        "category": "News",
+        "country": "us",
+        "url": "https://d2kowtvrzzi7ps.cloudfront.net/11602/88889717/hls/master.m3u8"
+               "?ads.xumo_channelId=88889717a&ads.xumo_streamId=88889717"
+               "&ads.csid=nbc_us_PLATFORM_telemundonoticiastx_ssai"
+               "&ads.caid=TelemundoNoticiasTX&ads.appName=APP_NAME"
+               "&ads.appVersion=APP_VERSION&ads._fw_app_bundle=APP_BUNDLE"
+               "&ads._fw_content_category=IAB12&ads._fw_content_genre=news"
+               "&ads._fw_content_language=es&ads._fw_content_rating=tv-g",
+        "stream_page": "https://www.telemundolasvegas.com/en-vivo/",
+        "stream_rx": M3U8_URL_RX,
+        "solo_ruta": True,
+        "alternatives": [
+            "https://d368vp0qqzvkid.cloudfront.net/11603/88889717/hls/master.m3u8"
+            "?ads.xumo_channelId=88889717a&ads.xumo_streamId=88889717"
+            "&ads.caid=TelemundoNoticiasTX",
+        ],
+        "logo": "https://image.xumo.com/v1/channels/channel/88889717/248x140.png?type=color_onBlack",
+    },
+    {
+        "name": "Daystar Español",
+        "category": "Religious",
+        "country": "us",
+        "url": "https://live-mcl.cdn01.net/smarttv/64wj6m6d8/playlist.m3u8",
+        "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Daystar_Television_Network_logo.svg/512px-Daystar_Television_Network_logo.svg.png",
     },
 ]
 
@@ -492,6 +652,12 @@ ALIAS = {
     "unimaswxtvdt": "univision41",
     "wxtv": "univision41",
     "univisionkmexdt": "univision34",
+    "univisionwltvdt": "univision23",
+    "univisionwgbodt": "univision66",
+    "unimaskuvndt": "univision23",
+    "unimaskftrdt": "unimas46",
+    "telemundonoticiastx": "telemundotexas",
+    "telemundonoticiastexas": "telemundotexas",
 }
 
 CAMBIOS_NOMBRE = [
@@ -1205,6 +1371,72 @@ def cargar_rakuten():
     return salida
 
 
+def limpiar_macros_ssai(url):
+    """Sustituye placeholders [PLATFORM]/[IFA] por tokens alfanumericos validos."""
+    if "[" not in url:
+        return url
+    url = re.sub(r"\[(?:IS_LAT|LMT|DNT|DNS)\]", "0", url)
+    return re.sub(r"\[([A-Za-z0-9_]+)\]", r"\1", url)
+
+
+def cargar_xumo_hispanos():
+    """Importa los canales hispanos sin DRM verificados de Xumo Play (Caso Cerrado, America TeVe...)."""
+    try:
+        text = http_get(XUMO_URL, timeout=45).decode("utf-8", "replace")
+    except RuntimeError as e:
+        warn("no se pudo descargar Xumo (%s); se sigue sin ella" % e)
+        return []
+    salida = []
+    for b in parse_blocks(text)[1]:
+        nombre_orig = extinf_nombre(b[0])
+        if nombre_orig not in XUMO_VERIFICADOS:
+            continue
+        url = limpiar_macros_ssai(block_url(b))
+        if not url.startswith(("http://", "https://")):
+            continue
+        nombre_limpio, cat = XUMO_VERIFICADOS[nombre_orig]
+        logo = extinf_attr(b[0], "tvg-logo")
+        salida.append(bloque(nombre_limpio, url, cat, logo, "", "us"))
+    return salida
+
+
+def cargar_lg_hispanos():
+    """Importa los canales hispanos verificados de LG Channels (MX/ES/US) sin duplicar regiones."""
+    try:
+        text = http_get(LG_URL, timeout=45).decode("utf-8", "replace")
+    except RuntimeError as e:
+        warn("no se pudo descargar LG Channels (%s); se sigue sin ella" % e)
+        return []
+    hispanic_tag = re.compile(r"\((MX|ES|AR|CO|CL|PE|US)\)(?:\s*Geo)?$", re.I)
+    pref_cc = {"MX": 1, "US": 2, "CO": 3, "AR": 4, "CL": 5, "PE": 6, "ES": 7}
+    candidatos = {}
+    for b in parse_blocks(text)[1]:
+        raw_name = extinf_nombre(b[0])
+        m_cc = hispanic_tag.search(raw_name)
+        if not m_cc:
+            continue
+        cc = m_cc.group(1).upper()
+        clean = re.sub(r"\s*\([A-Z]{2}\)(?:\s*Geo)?$", "", raw_name, flags=re.I)
+        clean = re.sub(r"\?\s*to\s*id", "", clean, flags=re.I).strip()
+        ck = clave_canal(clean)
+        if ck not in LG_VERIFICADOS:
+            continue
+        url = block_url(b)
+        if not url.startswith(("http://", "https://")):
+            continue
+        logo = extinf_attr(b[0], "tvg-logo")
+        prio = (1 if "geo" in raw_name.lower() else 0, pref_cc.get(cc, 9))
+        if ck not in candidatos or prio < candidatos[ck][0]:
+            candidatos[ck] = (prio, cc.lower(), logo, url)
+
+    salida = []
+    for ck, (nombre_limpio, cat) in LG_VERIFICADOS.items():
+        if ck in candidatos:
+            _, cc, logo, url = candidatos[ck]
+            salida.append(bloque(nombre_limpio, url, cat, logo, "", cc))
+    return salida
+
+
 # ----------------------------------------------------------------------
 # Control de duplicados
 # ----------------------------------------------------------------------
@@ -1652,6 +1884,8 @@ def main():
         dup = Duplicados(canales + radios_rd)
         fuentes_crudas = [
             ("Extra", extras_bloques),
+            ("Xumo (hispanos)", cargar_xumo_hispanos()),
+            ("LG Channels (hispanos)", cargar_lg_hispanos()),
             ("iptv-org (spa)", parse_blocks(text_spa)[1]),
             ("iptv-org (do/pr)", iptv_paises),
             ("TDTChannels", tdt_bloques),
@@ -1741,8 +1975,9 @@ def main():
             escribir_m3u(ruta_limpia, [l for b in bloques_limpios for l in b], epg_principal, proxy)
             ediciones_generadas.append((CLEAN_OUTPUT, len(bloques_limpios)))
 
-            # 2. rd.m3u: edicion rapida dominicana + Telemundo NY/PR/Miami/LA
-            extras_rd = [[con_grupo(b[0], "Hispanos EE.UU. / PR")] + b[1:] for b in extras_bloques]
+            # 2. rd.m3u: edicion rapida dominicana + Hispanos clave EE.UU./PR (Univision 41/23, TUDN, Galavision, Telemundo, Caso Cerrado)
+            extras_rd_src = [bloque_extra(c) for c in extras if c.get("en_rd")] + cargar_xumo_hispanos()[:3]
+            extras_rd = [[con_grupo(b[0], "Hispanos EE.UU. / PR")] + b[1:] for b in extras_rd_src]
             bloques_solo_rd = bloques_dom + rd_regionales + extras_rd + bloques_rad
             ruta_rd = os.path.join(base_dir, RD_OUTPUT)
             escribir_m3u(ruta_rd, [l for b in bloques_solo_rd for l in b], EPG_RD_ONLY, proxy)
