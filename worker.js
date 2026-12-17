@@ -1,205 +1,115 @@
 /**
  * Proxy HLS para IPTV (Cloudflare Worker).
  *
- * ---------------------------------------------------------------------------
- * TELEMICRO (Telecentro 13, Telemicro 5, Digital 15)
- * ---------------------------------------------------------------------------
- *
- * Telemicro exige cabecera Referer en TODAS las peticiones (playlist y
- * segmentos .ts). IPTV Smarters no manda cabeceras propias: ignora las lineas
- * #EXTVLCOPT de la lista y tampoco entiende el sufijo "|Referer=..." en la
- * URL. Resultado: 403 en Smarters aunque en VLC funcione.
- *
- * Este Worker recibe la peticion sin cabeceras, le anade el Referer y la
- * reenvia a Telemicro. La URL que pones en la lista queda limpia y funciona
- * en cualquier reproductor.
- *
- * El master trae la variante con URL absoluta a live4 (https://live4.../live/
- * 13/chunks.m3u8?nimblesessionid=X; antes era relativa). Se cambia por la del
- * Worker: si no, el reproductor la pide directo, sin Referer y desde otra IP
- * que la de la sesion, y da 403. Los segmentos de chunks.m3u8 son relativos
- * (l_13_....ts?...) y se resuelven solos contra el Worker.
- *
- * Uso:  https://<tu-worker>.workers.dev/live/13/playlist.m3u8
- *
- * ---------------------------------------------------------------------------
- * TELEANTILLAS
- * ---------------------------------------------------------------------------
- *
- * teleantillas.com.do emite con un embed de Dailymotion. El enlace HLS de
- * Dailymotion lleva un token sec2(...) que caduca, asi que no se puede fijar
- * en la lista: el Worker lo saca en cada momento haciendo lo mismo que el
- * reproductor de la pagina:
- *
- *   1. Lee la pagina y saca el id del video del embed de Dailymotion.
- *   2. Pide el metadata del video con Referer de teleantillas.com.do. Sin el,
- *      Dailymotion contesta DM016 ("Teleantillas ha limitado su acceso").
- *   3. Pide el master con User-Agent de navegador. Sin el, 403 (E005).
- *
- * Las variantes (480p, 240p) se sirven desde el Worker para poder renovar el
- * token sin que el reproductor se entere. Los segmentos .ts van directos a
- * dmcdn.net, que no pide cabeceras, y no gastan peticiones del Worker.
- *
- * Si Dailymotion no da la senal, /teleantillas/playlist.m3u8 devuelve un
- * master con el enlace de tvabierta para que el canal no se quede en negro.
- * /teleantillas/estado dice cual de los dos se esta usando y por que.
- *
- * Uso:  https://<tu-worker>.workers.dev/teleantillas/playlist.m3u8
- *
- * ---------------------------------------------------------------------------
- * CANALES CON CABECERAS (los de iptv-org con http-referrer / http-user-agent)
- * ---------------------------------------------------------------------------
- *
- * Unos 70 canales de iptv-org solo funcionan si el reproductor manda un
- * Referer o un User-Agent concreto (atributos http-referrer / http-user-agent
- * del #EXTINF y lineas #EXTVLCOPT). Smarters no los manda, asi que al servir
- * /lista.m3u el Worker cambia la URL de esos canales por una suya:
- *
- *   https://<tu-worker>.workers.dev/h/<token>/<ruta original>?<query original>
- *
- * El token lleva el origen (https://host:puerto) y las cabeceras, firmados
- * con HMAC. Sin firma el Worker seria un proxy abierto: solo acepta tokens
- * que haya emitido el mismo, y cada token sirve solo para su origen.
- *
- * Cada .m3u8 que pasa por aqui se reescribe: variantes, segmentos, claves
- * (EXT-X-KEY) y EXT-X-MAP pasan tambien por el Worker con las mismas
- * cabeceras, porque estos CDNs suelen pedir el Referer tambien en los .ts.
- * Si el CDN manda a otro host (redireccion o URL absoluta) se firma un token
- * para ese host.
- *
- * Requiere el secreto PROXY_KEY en el Worker (cualquier texto largo y
- * aleatorio). Sin el, /lista.m3u se sirve sin tocar.
- *
- * No arregla canales con bloqueo geografico (el Worker sale por el centro de
- * datos de Cloudflare mas cercano al que ve el canal) ni CDNs que bloqueen
- * las IPs de Cloudflare.
- *
- * ---------------------------------------------------------------------------
- * PLUTO TV
- * ---------------------------------------------------------------------------
- *
- * Pluto solo da la senal real con un token de sesion (boot.pluto.tv) que
- * dura 24 h, asi que no se puede fijar en la lista. Sin token el stitcher
- * responde 200 con un video de relleno, y jmp2.uk/plu-... (el de iptv-org)
- * da 403 "channel not permitted for partner" a los canales de Latinoamerica.
- *
- * /pluto/<id>.m3u8 pide un token (se guarda unas horas), y redirige al
- * master del stitcher con el token puesto. El reproductor sigue la
- * redireccion y pide variantes y segmentos directo a Pluto: cada canal que
- * se abre gasta una sola peticion del Worker.
- *
- * El token se pide con X-Forwarded-For de Mexico para que la sesion sea de
- * Latinoamerica aunque el Worker salga por un centro de datos de EE. UU. La
- * IP con la que se pide el token no tiene que ser la del que mira.
- *
- * Uso:  https://<tu-worker>.workers.dev/pluto/5dcde437229eff00091b6c30.m3u8
+ * Funcionalidades:
+ *   1. /lista.m3u, /rd.m3u, /lista_limpia.m3u, /radios_rd.m3u
+ *      Sirve las listas del repo con Content-Type "audio/x-mpegurl" (necesario
+ *      para IPTV Smarters) y cache en el borde (caches.default, 5 min) sin el
+ *      cache rigido de 7 dias de jsDelivr.
+ *   2. /live/<canal>/playlist.m3u8
+ *      Proxy para Grupo Telemicro (Telecentro 13, Telemicro 5, Digital 15)
+ *      inyectando Referer. Si el master apunta directo al nodo IP con TLS
+ *      propio (72.251.5.171:8443), los segmentos van directos sin gastar cuota.
+ *   3. /tva/<canal>.m3u8 y /tvap?u=<url>
+ *      Puente dual para tvabierta.net:
+ *        - Sistema "canales" (/video/canales/<id>/portal-session -> cookie
+ *          __Secure-tva-canal por canal en hls-us2.tvabierta.net).
+ *        - Sistema "secure" (POST /api/tv/secure/session -> cookie global
+ *          .tvabierta.net -> /secure-route/<id> -> /secure-hls/<id>.m3u8).
+ *      Prueba automaticamente el sistema correspondiente, cae al otro si recibe
+ *      404/410, recuerda que modo usa cada canal y comparte cookies en el cache
+ *      local del datacenter de Cloudflare para no saturar el origen.
+ *   4. /h/<payload>.<firma>/<ruta>
+ *      Proxy firmado con HMAC-SHA256 (PROXY_KEY) para canales que exigen
+ *      Referer o User-Agent (reescribe master, variantes, segmentos y claves).
+ *   5. /pluto/<id>.m3u8 y /pluto/<region>/<id>.m3u8
+ *      Genera y cachea tokens de boot.pluto.tv por region (mx/ar/cl LATAM,
+ *      es Espana, us EE.UU.) usando X-Forwarded-For regional y redirige (302)
+ *      al stitcher oficial para que el video no gaste peticiones del Worker.
+ *   6. Proteccion opcional de cuota (/k/<CLIENT_KEY>/...):
+ *      Si defines el secreto CLIENT_KEY en Cloudflare, el Worker exige ese
+ *      prefijo en todas las rutas para que terceros no consuman tus 100k req/dia.
+ *      Si CLIENT_KEY no esta definido, todas las rutas funcionan abiertas igual
+ *      que siempre (100% retrocompatible).
  */
 
-// live4, NO live2: live2 reparte entre dos backends, la sesion
-// (nimblesessionid) se crea en uno y el segmento se pide al otro -> 403/404.
 const ORIGIN = "https://live4.telemicro.com.do";
-
 const REFERER = "https://telemicro.com.do/";
 
-// Fuente de la lista. Se usa raw (no jsDelivr) porque su cache es de 5 minutos
-// en vez de 7 dias; lo unico que le falta es el Content-Type, que ponemos aqui.
-const LISTA_RAW =
-  "https://raw.githubusercontent.com/johancruzpolanco/iptvorg/main/lista.m3u";
+const REPO_RAW_BASE =
+  "https://raw.githubusercontent.com/johancruzpolanco/iptvorg/main/";
+
+const LIST_FILES = new Set([
+  "lista.m3u",
+  "rd.m3u",
+  "lista_limpia.m3u",
+  "radios_rd.m3u",
+]);
+
 const USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
   "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
 
-// Solo dejamos pasar las rutas de streaming. Sin esto el Worker seria un
-// proxy abierto que cualquiera podria usar para lo que quisiera a tu costa.
-const ALLOWED_PATH = /^\/live\/[A-Za-z0-9_-]+\/[A-Za-z0-9_.-]+$/;
+const ALLOWED_LIVE_PATH = /^\/live\/[A-Za-z0-9_-]+\/[A-Za-z0-9_.-]+$/;
 
-// --- Teleantillas ---
-
-const TA_PAGE = "https://teleantillas.com.do/";
-
-// Id del embed a dia de hoy. Solo se usa si la pagina no responde o cambia de
-// estructura y no aparece el id en ella.
-const TA_FALLBACK_VIDEO = "x8mwmvs";
-
-// Respaldo si Dailymotion no da la senal: el mismo enlace que da tvabierta.
-const TA_FALLBACK_URL = "https://hls.tvabierta.net/hls/010.m3u8";
-
-// El token dura horas; pidiendo un master nuevo cada 10 minutos nunca llega a
-// caducar en mitad de una sesion. La pagina cambia mucho menos.
-const TA_PAGE_TTL_MS = 60 * 60 * 1000;
-const TA_MASTER_TTL_MS = 10 * 60 * 1000;
-
-// Dailymotion devuelve 403 (E005) de vez en cuando a peticiones correctas; con
-// un token nuevo suele pasar al siguiente intento.
-const TA_ATTEMPTS = 3;
-
-// Tras un fallo no se vuelve a preguntar a Dailymotion durante este tiempo:
-// con varios reproductores abiertos cada peticion repetiria los 3 intentos.
-const TA_FAILURE_TTL_MS = 60 * 1000;
-
-// false: los .ts van directos a Dailymotion.
-// true:  tambien pasan por el Worker. Solo hace falta si el canal aparece en
-//        Smarters pero el video no arranca.
-const TA_PROXY_SEGMENTS = false;
-
-// Con TA_PROXY_SEGMENTS solo se reenvian segmentos de Dailymotion.
-const TA_SEGMENT_HOST = /(^|\.)dmcdn\.net$/;
-
-// /teleantillas/playlist.m3u8 (master) y /teleantillas/v480.m3u8 (variantes).
-const TA_ROUTE = /^\/teleantillas\/([A-Za-z0-9_-]+)\.m3u8$/;
-
-// --- Canales con cabeceras ---
-
-// /h/<payload>.<firma>/<ruta del origen>
+// --- Canales con cabeceras (/h/<payload>.<firma>/<ruta>) ---
 const HDR_ROUTE = /^\/h\/([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)(\/.*)$/;
-
-// Bytes de HMAC-SHA256 que se guardan en la URL (16 = 128 bits, de sobra).
 const HDR_SIG_BYTES = 16;
 
-// --- Pluto TV ---
-
-// /pluto/<id del canal>.m3u8 (ids de 24 hex, como 5dcde437229eff00091b6c30).
-const PLUTO_ROUTE = /^\/pluto\/([0-9a-f]{24})\.m3u8$/;
-
+// --- Pluto TV (/pluto/<id>.m3u8 o /pluto/<region>/<id>.m3u8) ---
+const PLUTO_ROUTE = /^\/pluto\/(?:([a-z]{2})\/)?([0-9a-f]{24})\.m3u8$/;
 const PLUTO_BOOT = "https://boot.pluto.tv/v4/start";
-
-// IP de Mexico (la que usa i.mjh.nz para esa region): sesion de Latinoamerica.
-const PLUTO_XFF = "200.68.128.83";
-
-// El token dura 24 h; renovandolo cada 6 nunca caduca a mitad de una sesion.
 const PLUTO_TOKEN_TTL_MS = 6 * 60 * 60 * 1000;
 
-let plutoSession = null; // { at, token, stitcher, params }
+// IPs por region para que boot.pluto.tv emita un JWT valido para esa parrilla.
+const PLUTO_XFF = {
+  mx: "200.68.128.83",
+  ar: "190.210.0.1",
+  cl: "190.196.70.1",
+  es: "88.1.0.1",
+  us: "8.8.8.8",
+};
 
-// --- tvabierta (sesion con cookie) ---
-//
-// Desde ~05/12/2026 tvabierta sirve sus canales desde nodos de EE.UU./Canada
-// detras de una sesion: POST /api/tv/secure/session da una cookie (dominio
-// .tvabierta.net); con ella, /secure-route/<canal> dice que nodo toca y
-// /secure-hls/<canal>.m3u8 da la senal (los .ts tambien piden la cookie). Su
-// web lo hace sola; un reproductor externo no, y /hls/<x>.m3u8 le da 401. Este
-// Worker mantiene la sesion y sirve la senal reescrita para que el master, las
-// variantes y los segmentos pasen por aqui (la cookie viaja en cada peticion).
-//
-// Uso:  https://<tu-worker>.workers.dev/tva/011.m3u8  (estado: /tva/estado)
+const plutoSessions = new Map(); // region -> { at, token, stitcher, params }
+
+// --- tvabierta (puente dual: "canales" + "secure") ---
 const TVA_SESSION_URL = "https://tvabierta.net/api/tv/secure/session";
 const TVA_ROUTE_BASE = "https://hls.tvabierta.net/secure-route/";
+const TVA_CANALES_ORIGIN = "https://hls-us2.tvabierta.net";
+const TVA_CANALES_MEDIA = TVA_CANALES_ORIGIN + "/video/canales/";
+
 const TVA_SECURE_HOSTS = new Set([
   "hls-us2.tvabierta.net",
   "hls-us.tvabierta.net",
   "ca.tvabierta.net",
+  "hls.tvabierta.net",
 ]);
-// La web la renueva a los 5 min; a los 4 nunca caduca a mitad de peticion.
+
 const TVA_SESSION_TTL_MS = 4 * 60 * 1000;
-// /tva/<canal>.m3u8 (entrada) y /tvap?u=<url absoluta> (variantes y segmentos).
+const TVA_MODE_TTL_MS = 10 * 60 * 1000;
 const TVA_ROUTE = /^\/tva\/([A-Za-z0-9_-]+)\.m3u8$/;
+const TVA_CANAL_PATH_RX = /^\/video\/canales\/([A-Za-z0-9_-]+)\//;
 
-let tvaSession = null; // { at, cookie }
+// IPs bloqueadas por abuso de cuota y bloqueo de bots VLC fuera de RD.
+const BLOQUEADAS = new Set([
+  "148.75.197.164",
+  "38.49.172.121",
+  "40.233.119.34",
+]);
 
-// Cache en memoria del isolate. Si Cloudflare lo recicla se vuelve a resolver.
-let taVideo = { id: null, at: 0 };
-let taMaster = null;
-let taFailure = null;
+// Canales que sabemos que usan /video/canales/<id>/portal-session para ahorrar
+// una ida en frio (si cambia, el fallback automatico corrige el modo en memoria).
+const TVA_CANALES_HINT = new Set([
+  "004", "005", "007", "008", "009", "010", "011", "023", "029", "033",
+  "abcnews", "atb", "bloomberg", "boliviatv", "boliviatv2", "canatv",
+  "caracol", "makinatv", "misioneltv", "nexxo", "nica4", "noticiasahora",
+  "ntn24", "panamericana", "rte", "sinart", "telearuba",
+  "telemicrointernacional", "tlt", "ucl", "wapa", "willax", "zol",
+]);
+
+let tvaGlobalSession = null; // { at, cookie }
+const tvaCanalSessions = new Map(); // id -> { until, cookie }
+const tvaModes = new Map(); // id -> "canales" | "secure"
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -209,9 +119,20 @@ const CORS = {
 };
 
 export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
+  async fetch(request, env, ctx) {
+    const clientIp = request.headers.get("CF-Connecting-IP") || "";
+    if (BLOQUEADAS.has(clientIp)) {
+      return new Response("Forbidden", { status: 403 });
+    }
+    const pais = request.cf && request.cf.country;
+    const uaCliente = request.headers.get("User-Agent") || "";
+    if (/VLC/i.test(uaCliente) && pais !== "DO") {
+      return new Response("Forbidden", { status: 403 });
+    }
+
+    const rawUrl = new URL(request.url);
     const key = (env && env.PROXY_KEY) || "";
+    const clientKey = ((env && env.CLIENT_KEY) || "").trim();
 
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: CORS });
@@ -220,155 +141,190 @@ export default {
       return new Response("Method not allowed", { status: 405, headers: CORS });
     }
 
-    // Pagina de ayuda, para que abrir la raiz no parezca un error.
-    if (url.pathname === "/" || url.pathname === "") {
-      return new Response(
-        "Proxy IPTV\n\n" +
-          "Lista:  " + url.origin + "/lista.m3u\n" +
-          "Canal:  " + url.origin + "/live/13/playlist.m3u8\n" +
-          "Canales con Referer/User-Agent: " +
-          (key ? "por el Worker (/h/...)" : "SIN PROXY (falta el secreto PROXY_KEY)") + "\n" +
-          "Teleantillas:  " + url.origin + "/teleantillas/playlist.m3u8" +
-          "  (estado: " + url.origin + "/teleantillas/estado)\n" +
-          "Pluto TV:  " + url.origin + "/pluto/<id>.m3u8\n" +
-          "tvabierta (sesion):  " + url.origin + "/tva/011.m3u8" +
-          "  (estado: " + url.origin + "/tva/estado)\n",
-        { status: 200, headers: { "Content-Type": "text/plain", ...CORS } }
-      );
-    }
-
-    // La lista, servida con el Content-Type correcto.
-    //
-    // raw.githubusercontent.com la entrega como "text/plain", y con eso IPTV
-    // Smarters no la reconoce como playlist (el navegador tampoco: la pinta en
-    // pantalla en vez de descargarla). jsDelivr si usa "audio/x-mpegurl", pero
-    // cachea hasta 7 dias en el cliente y las purgas acaban en "Throttled".
-    // Aqui se coge siempre de raw (la fuente, sin cache largo) y se reetiqueta.
-    if (url.pathname === "/lista.m3u") {
-      let r;
-      try {
-        r = await fetch(LISTA_RAW, {
-          headers: { "User-Agent": USER_AGENT, Accept: "*/*" },
-          cf: { cacheTtl: 300, cacheEverything: true },
-        });
-      } catch (err) {
-        return new Response("Error obteniendo la lista: " + err, {
-          status: 502,
-          headers: CORS,
-        });
+    // Soporte opcional de prefijo /k/<token>/... para proteger la cuota diaria.
+    let pathname = rawUrl.pathname;
+    let baseSelf = rawUrl.origin;
+    const km = pathname.match(/^\/k\/([^/]+)(\/.*)?$/);
+    if (km) {
+      if (clientKey && !constantTimeEqual(km[1], clientKey)) {
+        return new Response("Clave de cliente invalida", { status: 403, headers: CORS });
       }
-      if (!r.ok) {
-        return new Response("La lista devolvio HTTP " + r.status, {
-          status: 502,
-          headers: CORS,
-        });
-      }
-      // Sin clave no se pueden firmar los enlaces: la lista va tal cual.
-      const body = key
-        ? await rewriteList(await r.text(), key, url.origin)
-        : r.body;
-      return new Response(body, {
-        status: 200,
-        headers: {
-          "Content-Type": "audio/x-mpegurl",
-          "Cache-Control": "public, max-age=300",
-          ...CORS,
-        },
+      baseSelf = rawUrl.origin + "/k/" + km[1];
+      pathname = km[2] || "/";
+    } else if (clientKey) {
+      return new Response("Acceso restringido (falta /k/<CLIENT_KEY>/...)", {
+        status: 403,
+        headers: CORS,
       });
     }
 
-    if (url.pathname === "/teleantillas/estado") {
-      return taStatus();
+    const url = new URL(rawUrl.href);
+    url.pathname = pathname;
+
+    // Pagina de estado / ayuda en la raiz.
+    if (pathname === "/" || pathname === "") {
+      return new Response(
+        "Proxy IPTV Activo\n\n" +
+          "Listas disponibles:\n" +
+          "  Completa:       " + baseSelf + "/lista.m3u\n" +
+          "  Solo RD:        " + baseSelf + "/rd.m3u\n" +
+          "  Limpia (24/7):  " + baseSelf + "/lista_limpia.m3u\n" +
+          "  Radios RD:      " + baseSelf + "/radios_rd.m3u\n\n" +
+          "Puentes y rutas:\n" +
+          "  Telemicro:      " + baseSelf + "/live/telecentrocast_1080p/playlist.m3u8\n" +
+          "  tvabierta:      " + baseSelf + "/tva/011.m3u8  (estado: " + baseSelf + "/tva/estado)\n" +
+          "  Pluto TV:       " + baseSelf + "/pluto/mx/<id>.m3u8\n" +
+          "  Cabeceras /h/:  " +
+          (key ? "ACTIVO (PROXY_KEY configurada)" : "INACTIVO (falta secreto PROXY_KEY)") + "\n" +
+          "  Proteccion /k/: " +
+          (clientKey ? "ACTIVA (CLIENT_KEY configurada)" : "ABIERTA (CLIENT_KEY opcional no definida)") + "\n",
+        { status: 200, headers: { "Content-Type": "text/plain; charset=utf-8", ...CORS } }
+      );
     }
 
-    const ta = url.pathname.match(TA_ROUTE);
-    if (ta) {
+    // Servir cualquiera de las listas M3U generadas en el repositorio.
+    const listName = pathname.startsWith("/") ? pathname.slice(1) : pathname;
+    if (LIST_FILES.has(listName)) {
+      return servePlaylistFile(request, listName, key, baseSelf, ctx);
+    }
+
+    // Compatibilidad hacia atras con enlaces antiguos de /teleantillas/playlist.m3u8.
+    if (pathname === "/teleantillas/playlist.m3u8") {
       try {
-        return await teleantillas(ta[1]);
+        return await tvaChannel("010", request, baseSelf);
       } catch (err) {
-        // Sin master de Dailymotion no hay variantes que servir: al que pide
-        // el master se le da uno con tvabierta como unica variante. No un 302:
-        // tras una redireccion hay reproductores (y el --check de
-        // build_list.py) que resuelven los .ts relativos contra el Worker.
-        if (ta[1] === "playlist") {
-          return playlistResponse(
-            "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1500000\n" + TA_FALLBACK_URL + "\n"
-          );
-        }
-        return new Response("Teleantillas: " + err.message, {
-          status: 502,
-          headers: CORS,
-        });
+        return new Response("Teleantillas: " + err.message, { status: 502, headers: CORS });
       }
     }
-
-    if (url.pathname === "/teleantillas/seg") {
-      let target;
-      try {
-        target = new URL(url.searchParams.get("u") || "");
-      } catch (err) {
-        return new Response("Segmento invalido", { status: 400, headers: CORS });
-      }
-      if (
-        !TA_PROXY_SEGMENTS ||
-        target.protocol !== "https:" ||
-        !TA_SEGMENT_HOST.test(target.hostname)
-      ) {
-        return new Response("Ruta no permitida", { status: 403, headers: CORS });
-      }
-      return proxy(request, target.href, {});
+    if (pathname === "/teleantillas/estado") {
+      return new Response(
+        "Teleantillas usa el puente /tva/010.m3u8 (Dailymotion bloquea ASN Cloudflare).\n",
+        { status: 200, headers: { "Content-Type": "text/plain; charset=utf-8", ...CORS } }
+      );
     }
 
-    const hdr = url.pathname.match(HDR_ROUTE);
+    const hdr = pathname.match(HDR_ROUTE);
     if (hdr) {
-      return headerProxy(request, url, hdr, key);
+      return headerProxy(request, url, hdr, key, baseSelf);
     }
 
-    const pl = url.pathname.match(PLUTO_ROUTE);
+    const pl = pathname.match(PLUTO_ROUTE);
     if (pl) {
       try {
-        return await pluto(pl[1]);
+        return await pluto(pl[1] || "mx", pl[2]);
       } catch (err) {
         return new Response("Pluto TV: " + err.message, { status: 502, headers: CORS });
       }
     }
 
-    if (url.pathname === "/tva/estado") {
+    if (pathname === "/tva/estado") {
       return tvaStatus();
     }
 
-    const tva = url.pathname.match(TVA_ROUTE);
+    const tva = pathname.match(TVA_ROUTE);
     if (tva) {
       try {
-        return await tvaChannel(tva[1], request, url.origin);
+        return await tvaChannel(tva[1], request, baseSelf);
       } catch (err) {
         return new Response("tvabierta: " + err.message, { status: 502, headers: CORS });
       }
     }
 
-    if (url.pathname === "/tvap") {
+    if (pathname === "/tvap") {
       try {
-        return await tvaProxy(request, url);
+        return await tvaProxy(request, url, baseSelf);
       } catch (err) {
         return new Response("tvabierta: " + err.message, { status: 502, headers: CORS });
       }
     }
 
-    if (!ALLOWED_PATH.test(url.pathname)) {
+    if (!ALLOWED_LIVE_PATH.test(pathname)) {
       return new Response("Ruta no permitida", { status: 403, headers: CORS });
     }
 
-    return telemicro(request, url);
+    return telemicro(request, url, baseSelf);
   },
 };
 
-/**
- * /live/...: pide la ruta a Telemicro con el Referer. En los .m3u8 cambia las
- * URLs absolutas de ORIGIN por las del Worker (ver TELEMICRO arriba).
- */
-async function telemicro(request, url) {
-  // Conserva la query: el nimblesessionid viaja ahi y sin el da 404.
-  const target = ORIGIN + url.pathname + url.search;
+function constantTimeEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) {
+    return false;
+  }
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+// ---------------------------------------------------------------------------
+// Listas M3U con Cache API de borde
+// ---------------------------------------------------------------------------
+
+async function servePlaylistFile(request, fileName, key, baseSelf, ctx) {
+  const cache = typeof caches !== "undefined" ? caches.default : null;
+  const cacheKey = new Request(
+    baseSelf + "/__list_cache/" + fileName + (key ? "?k=1" : "?k=0"),
+    { method: "GET" }
+  );
+
+  if (cache && request.method === "GET") {
+    const hit = await cache.match(cacheKey);
+    if (hit) return hit;
+  }
+
+  let r;
+  try {
+    r = await fetch(REPO_RAW_BASE + fileName, {
+      headers: { "User-Agent": USER_AGENT, Accept: "*/*" },
+      cf: { cacheTtl: 300, cacheEverything: true },
+    });
+  } catch (err) {
+    return new Response("Error obteniendo " + fileName + ": " + err, {
+      status: 502,
+      headers: CORS,
+    });
+  }
+  if (!r.ok) {
+    return new Response(fileName + " devolvio HTTP " + r.status, {
+      status: r.status === 404 ? 404 : 502,
+      headers: CORS,
+    });
+  }
+
+  let text = await r.text();
+  if (key && (/http-(?:referrer|user-agent)=/i.test(text) || /#EXTVLCOPT:http-/i.test(text))) {
+    text = await rewriteList(text, key, baseSelf);
+  }
+  // Si se accede con /k/<CLIENT_KEY>/, ajusta los enlaces del propio Worker en la lista.
+  const rawOrigin = new URL(baseSelf).origin;
+  if (baseSelf !== rawOrigin) {
+    text = text.split(rawOrigin + "/").join(baseSelf + "/");
+  }
+
+  const resp = new Response(request.method === "HEAD" ? null : text, {
+    status: 200,
+    headers: {
+      "Content-Type": "audio/x-mpegurl; charset=utf-8",
+      "Cache-Control": "public, max-age=300",
+      ...CORS,
+    },
+  });
+
+  if (cache && request.method === "GET") {
+    const p = cache.put(cacheKey, resp.clone());
+    if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(p);
+  }
+  return resp;
+}
+
+// ---------------------------------------------------------------------------
+// Telemicro
+// ---------------------------------------------------------------------------
+
+async function telemicro(request, url, baseSelf) {
+  const path = url.pathname.replace(/^\/live\/55\//, "/live/telemicrocast_1080p/");
+  const target = ORIGIN + path + url.search;
   let upstream;
   try {
     upstream = await fetchUpstream(request, target, { Referer: REFERER });
@@ -382,43 +338,25 @@ async function telemicro(request, url) {
     return passThrough(upstream, target);
   }
   const text = await upstream.text();
-  return playlistResponse(text.split(ORIGIN + "/").join(url.origin + "/"));
+  return playlistResponse(text.split(ORIGIN + "/").join(baseSelf + "/"));
 }
 
-/** Reenvia la peticion al origen con las cabeceras dadas y devuelve el cuerpo tal cual. */
-async function proxy(request, target, extraHeaders) {
-  let upstream;
-  try {
-    upstream = await fetchUpstream(request, target, extraHeaders);
-  } catch (err) {
-    return new Response("Error contactando el origen: " + err, {
-      status: 502,
-      headers: CORS,
-    });
-  }
-  return passThrough(upstream, target);
-}
-
-/** Pide target al origen con UA de navegador, las cabeceras dadas y el Range del cliente. */
 function fetchUpstream(request, target, extraHeaders) {
   const headers = new Headers({
     "User-Agent": USER_AGENT,
     Accept: "*/*",
     ...extraHeaders,
   });
-
-  // Reenvia Range para que el reproductor pueda pedir trozos de segmento.
-  const range = request.headers.get("Range");
+  const range = request && request.headers.get("Range");
   if (range) headers.set("Range", range);
 
   return fetch(target, {
-    method: request.method,
+    method: (request && request.method) || "GET",
     headers,
     redirect: "follow",
   });
 }
 
-/** Devuelve la respuesta del origen tal cual, con CORS y cache segun el tipo. */
 function passThrough(upstream, target) {
   const out = new Headers(CORS);
   const ctype = upstream.headers.get("Content-Type");
@@ -427,15 +365,11 @@ function passThrough(upstream, target) {
     const v = upstream.headers.get(h);
     if (v) out.set(h, v);
   }
-
-  // Los playlists de directo caducan en segundos; los segmentos son
-  // inmutables y conviene cachearlos para no repetir viajes al origen.
   if (new URL(target).pathname.endsWith(".m3u8")) {
     out.set("Cache-Control", "no-cache, no-store, must-revalidate");
   } else {
     out.set("Cache-Control", "public, max-age=60");
   }
-
   return new Response(upstream.body, {
     status: upstream.status,
     statusText: upstream.statusText,
@@ -443,18 +377,24 @@ function passThrough(upstream, target) {
   });
 }
 
+function playlistResponse(body) {
+  return new Response(body, {
+    status: 200,
+    headers: {
+      "Content-Type": "application/vnd.apple.mpegurl",
+      "Cache-Control": "no-cache, no-store, must-revalidate",
+      ...CORS,
+    },
+  });
+}
+
 // ---------------------------------------------------------------------------
-// Canales con cabeceras (Referer / User-Agent)
+// Canales con cabeceras (Referer / User-Agent) firmados con HMAC
 // ---------------------------------------------------------------------------
 
 let hmacKey = { secret: null, key: null };
 
-/**
- * /h/<payload>.<firma>/<ruta>: comprueba la firma, pide la ruta al origen del
- * token con sus cabeceras y, si es un .m3u8, lo reescribe para que todo lo que
- * cuelga de el (variantes, segmentos, claves) pase tambien por aqui.
- */
-async function headerProxy(request, url, match, key) {
+async function headerProxy(request, url, match, key, baseSelf) {
   if (!key) {
     return new Response("Falta el secreto PROXY_KEY en el Worker", {
       status: 503,
@@ -474,12 +414,9 @@ async function headerProxy(request, url, match, key) {
   const extra = {};
   if (referer) {
     extra.Referer = referer;
-    // Lo que manda el navegador cuando el reproductor de la web pide el video.
     try {
       extra.Origin = new URL(referer).origin;
-    } catch (err) {
-      // Referer raro: se manda solo el Referer.
-    }
+    } catch (_) {}
   }
   if (ua) extra["User-Agent"] = ua;
 
@@ -493,11 +430,9 @@ async function headerProxy(request, url, match, key) {
     });
   }
 
-  // Tras una redireccion las rutas relativas se resuelven contra el destino.
   const final = upstream.url || target;
   const ctype = (upstream.headers.get("Content-Type") || "").toLowerCase();
   const named = /mpegurl/.test(ctype) || /\.m3u8?$/i.test(new URL(final).pathname);
-  // Hay origenes que dan el .m3u8 como text/plain o sin extension.
   const maybe = !ctype || ctype.startsWith("text/");
   if (request.method === "HEAD" || !upstream.ok || !(named || maybe)) {
     return passThrough(upstream, target);
@@ -511,21 +446,19 @@ async function headerProxy(request, url, match, key) {
     });
   }
   return playlistResponse(
-    await rewritePlaylist(text, final, referer, ua, key, url.origin)
+    await rewritePlaylist(text, final, referer, ua, key, baseSelf)
   );
 }
 
-/** Cambia cada URL de un .m3u8 (lineas y URI="...") por su version /h/ del Worker. */
 async function rewritePlaylist(text, base, referer, ua, key, self) {
   const tokens = new Map();
   const wrap = async (u) => {
     let abs;
     try {
       abs = new URL(u, base);
-    } catch (err) {
+    } catch (_) {
       return u;
     }
-    // skd://, data:... no se pueden (ni hace falta) pedir por aqui.
     if (abs.protocol !== "http:" && abs.protocol !== "https:") return u;
     return self + (await hdrPath(key, abs, referer, ua, tokens));
   };
@@ -536,7 +469,6 @@ async function rewritePlaylist(text, base, referer, ua, key, self) {
     if (!t) {
       out.push(line);
     } else if (t.startsWith("#")) {
-      // EXT-X-KEY, EXT-X-MAP, EXT-X-MEDIA, EXT-X-I-FRAME-STREAM-INF...
       let rewritten = "";
       let last = 0;
       for (const m of line.matchAll(/URI="([^"]+)"/g)) {
@@ -551,15 +483,10 @@ async function rewritePlaylist(text, base, referer, ua, key, self) {
   return out.join("\n");
 }
 
-/**
- * Pasa por el Worker los canales de la lista que piden Referer o User-Agent
- * (atributos http-referrer / http-user-agent, lineas #EXTVLCOPT o sufijo
- * "|Referer=..."). Quita esas cabeceras de la entrada: ya las pone el Worker.
- */
 async function rewriteList(text, key, self) {
   const tokens = new Map();
   const out = [];
-  let entry = null; // lineas desde el #EXTINF hasta la URL
+  let entry = null;
   for (const line of text.split(/\r?\n/)) {
     if (line.startsWith("#EXTINF")) {
       if (entry) out.push(...entry);
@@ -594,7 +521,6 @@ async function rewriteEntry(lines, link, key, self, tokens) {
     }
   }
 
-  // Sufijo estilo Kodi: https://...m3u8|Referer=...&User-Agent=...
   let target = link;
   const bar = link.indexOf("|");
   if (bar !== -1) {
@@ -605,9 +531,7 @@ async function rewriteEntry(lines, link, key, self, tokens) {
       let v = kv.slice(i + 1);
       try {
         v = decodeURIComponent(v);
-      } catch (err) {
-        // Se usa tal cual.
-      }
+      } catch (_) {}
       const k = kv.slice(0, i).toLowerCase();
       if (k === "referer" || k === "referrer") referer = referer || v;
       else if (k === "user-agent") ua = ua || v;
@@ -617,9 +541,7 @@ async function rewriteEntry(lines, link, key, self, tokens) {
   let abs = null;
   try {
     abs = new URL(target);
-  } catch (err) {
-    // URL rara: se deja como venia.
-  }
+  } catch (_) {}
   if (
     (!referer && !ua) ||
     !abs ||
@@ -637,7 +559,6 @@ function extinfAttr(extinf, name) {
   return m ? m[1].trim() : "";
 }
 
-/** "/h/<token>/<ruta>?<query>" para pedir abs con esas cabeceras. */
 async function hdrPath(key, abs, referer, ua, cache) {
   const id = abs.origin + "\n" + (referer || "") + "\n" + (ua || "");
   let token = cache.get(id);
@@ -671,15 +592,9 @@ async function hmacSig(secret, data) {
   return b64urlEncode(new Uint8Array(mac).slice(0, HDR_SIG_BYTES));
 }
 
-/** Compara la firma en tiempo constante. */
 async function verifySig(secret, payload, sig) {
   const expected = await hmacSig(secret, payload);
-  if (expected.length !== sig.length) return false;
-  let diff = 0;
-  for (let i = 0; i < sig.length; i++) {
-    diff |= expected.charCodeAt(i) ^ sig.charCodeAt(i);
-  }
-  return diff === 0;
+  return constantTimeEqual(expected, sig);
 }
 
 function b64urlEncode(bytes) {
@@ -694,16 +609,12 @@ function b64urlDecode(s) {
 }
 
 // ---------------------------------------------------------------------------
-// Pluto TV
+// Pluto TV multi-region (mx / ar / cl / es / us)
 // ---------------------------------------------------------------------------
 
-/**
- * 302 al master del canal con un token valido. Redireccion y no master
- * reescrito: asi la sesion de video la abre el reproductor desde su IP, como
- * hace jmp2.uk (que Smarters ya sigue bien).
- */
-async function pluto(id) {
-  const s = await plutoToken();
+async function pluto(region, id) {
+  const reg = PLUTO_XFF[region] ? region : "mx";
+  const s = await plutoToken(reg);
   const target =
     s.stitcher + "/v2/stitch/hls/channel/" + id + "/master.m3u8?" + s.params +
     "&jwt=" + encodeURIComponent(s.token) + "&masterJWTPassthrough=true";
@@ -713,10 +624,10 @@ async function pluto(id) {
   });
 }
 
-/** Sesion de Pluto (token, stitcher y sus parametros), renovada cada 6 h. */
-async function plutoToken() {
-  if (plutoSession && Date.now() - plutoSession.at < PLUTO_TOKEN_TTL_MS) {
-    return plutoSession;
+async function plutoToken(region) {
+  const current = plutoSessions.get(region);
+  if (current && Date.now() - current.at < PLUTO_TOKEN_TTL_MS) {
+    return current;
   }
   const q = new URLSearchParams({
     appName: "web",
@@ -733,230 +644,76 @@ async function plutoToken() {
     headers: {
       "User-Agent": USER_AGENT,
       Accept: "application/json",
-      "X-Forwarded-For": PLUTO_XFF,
+      "X-Forwarded-For": PLUTO_XFF[region] || PLUTO_XFF.mx,
     },
   });
   const data = await r.json().catch(() => null);
   const stitcher = data && data.servers && data.servers.stitcher;
   if (!r.ok || !data || !data.sessionToken || !stitcher) {
-    throw new Error("boot.pluto.tv no dio token (HTTP " + r.status + ")");
+    throw new Error("boot.pluto.tv (" + region + ") HTTP " + r.status);
   }
-  plutoSession = {
+  const session = {
     at: Date.now(),
     token: data.sessionToken,
     stitcher: stitcher.replace(/\/+$/, ""),
     params: data.stitcherParams || "",
   };
-  return plutoSession;
+  plutoSessions.set(region, session);
+  return session;
 }
 
 // ---------------------------------------------------------------------------
-// Teleantillas
+// tvabierta: puente dual ("canales" por canal + "secure" global)
 // ---------------------------------------------------------------------------
 
-async function teleantillas(name) {
-  if (name === "playlist") {
-    return playlistResponse((await taResolveMaster(false)).playlist);
+function extractCookies(headers) {
+  let list = [];
+  if (typeof headers.getSetCookie === "function") {
+    list = headers.getSetCookie();
+  } else {
+    const sc = headers.get("set-cookie");
+    if (sc) list = [sc];
   }
+  return list.map((c) => c.split(";")[0].trim()).filter(Boolean).join("; ");
+}
 
-  // Si la variante falla (token caducado, cambio de servidor...) se pide un
-  // master nuevo y se reintenta una vez.
-  let status = 404;
-  for (const force of [false, true]) {
-    const src = (await taResolveMaster(force)).variants[name];
-    if (!src) break;
+async function cacheGetCookie(cachePath) {
+  try {
+    if (typeof caches === "undefined") return null;
+    const hit = await caches.default.match("https://tva-cache.local/" + cachePath);
+    if (!hit) return null;
+    return await hit.json();
+  } catch (_) {
+    return null;
+  }
+}
 
-    const r = await fetch(src, {
-      headers: { "User-Agent": USER_AGENT, Accept: "*/*" },
-    });
-    if (!r.ok) {
-      status = r.status;
-      continue;
-    }
-
-    // Los segmentos vienen relativos a dmcdn.net: se pasan a absolutos para
-    // que el reproductor no los pida al Worker.
-    const base = r.url || src;
-    const seg = (u) => {
-      const abs = new URL(u, base).href;
-      return TA_PROXY_SEGMENTS ? "seg?u=" + encodeURIComponent(abs) : abs;
-    };
-    const body = (await r.text())
-      .split(/\r?\n/)
-      .map((line) => {
-        if (!line) return line;
-        if (line.startsWith("#")) {
-          return line.replace(/URI="([^"]+)"/, (_, u) => 'URI="' + seg(u) + '"');
-        }
-        return seg(line);
+async function cachePutCookie(cachePath, obj, maxAgeSec) {
+  try {
+    if (typeof caches === "undefined") return;
+    await caches.default.put(
+      "https://tva-cache.local/" + cachePath,
+      new Response(JSON.stringify(obj), {
+        headers: {
+          "Content-Type": "application/json",
+          "Cache-Control": "public, max-age=" + Math.max(15, Math.floor(maxAgeSec)),
+        },
       })
-      .join("\n");
-    return playlistResponse(body);
-  }
-
-  return new Response("Variante no disponible (HTTP " + status + ")", {
-    status: status === 404 ? 404 : 502,
-    headers: CORS,
-  });
-}
-
-/** Texto para comprobar a mano, tras desplegar, de donde sale la senal. */
-async function taStatus() {
-  let body;
-  try {
-    const m = await taResolveMaster(false);
-    body =
-      "OK: la senal sale de teleantillas.com.do (Dailymotion " + m.id + ")\n" +
-      "Variantes: " + Object.keys(m.variants).join(", ") + "\n" +
-      "Master pedido hace " + Math.round((Date.now() - m.at) / 1000) + " s\n";
-  } catch (err) {
-    body =
-      "FALLO: " + err.message + "\n" +
-      "Mientras tanto los reproductores van al respaldo: " + TA_FALLBACK_URL + "\n";
-  }
-  return new Response(body, {
-    status: 200,
-    headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", ...CORS },
-  });
-}
-
-/** Id del video de Dailymotion que tiene puesto la pagina de Teleantillas. */
-async function taVideoId() {
-  if (taVideo.id && Date.now() - taVideo.at < TA_PAGE_TTL_MS) return taVideo.id;
-  try {
-    const r = await fetch(TA_PAGE, {
-      headers: { "User-Agent": USER_AGENT, Accept: "text/html" },
-    });
-    const m =
-      r.ok &&
-      (await r.text()).match(/dailymotion\.com\/(?:embed\/)?video\/([A-Za-z0-9]+)/);
-    if (m) {
-      taVideo = { id: m[1], at: Date.now() };
-      return m[1];
-    }
-  } catch (err) {
-    // Pagina caida: seguimos con el ultimo id conocido.
-  }
-  return taVideo.id || TA_FALLBACK_VIDEO;
-}
-
-/** Metadata + master de Dailymotion para un video. Devuelve { text, base }. */
-async function taFetchMaster(id) {
-  const meta = await fetch(
-    "https://www.dailymotion.com/player/metadata/video/" + id +
-      "?embedder=" + encodeURIComponent(TA_PAGE),
-    {
-      headers: {
-        Referer: TA_PAGE,
-        "User-Agent": USER_AGENT,
-        Accept: "application/json",
-      },
-    }
-  );
-  const data = await meta.json().catch(() => null);
-  if (!data) throw new Error("metadata de Dailymotion: HTTP " + meta.status);
-  if (data.error) {
-    throw new Error(
-      "Dailymotion " + data.error.code + ": " +
-        (data.error.raw_message || data.error.title)
     );
-  }
-  const hls = ((data.qualities && data.qualities.auto) || []).find((q) =>
-    /mpegurl/i.test(q.type || "")
-  );
-  if (!hls) throw new Error("Dailymotion no da enlace HLS (fuera del aire?)");
-
-  const r = await fetch(hls.url, {
-    headers: { "User-Agent": USER_AGENT, Accept: "*/*" },
-  });
-  const text = await r.text();
-  if (!r.ok || !text.includes("#EXTM3U")) {
-    throw new Error(
-      "master de Dailymotion: HTTP " + r.status +
-        (r.headers.get("X-Error-Code") ? " " + r.headers.get("X-Error-Code") : "")
-    );
-  }
-  return { text, base: r.url || hls.url };
+  } catch (_) {}
 }
 
-/**
- * Pide a Dailymotion un master nuevo (o devuelve el de cache) y lo reescribe
- * para que cada variante apunte al Worker: v480.m3u8, v240.m3u8...
- *
- * Devuelve { id, at, playlist, variants: { v480: "https://...dmcdn.net/..." } }.
- */
-async function taResolveMaster(force) {
-  const now = Date.now();
-  if (!force && taMaster && now - taMaster.at < TA_MASTER_TTL_MS) {
-    return taMaster;
+/** Cookie global de /api/tv/secure/session (.tvabierta.net), renovada cada 4 min. */
+async function tvaGlobalCookie(force) {
+  if (!force && tvaGlobalSession && Date.now() - tvaGlobalSession.at < TVA_SESSION_TTL_MS) {
+    return tvaGlobalSession.cookie;
   }
-  if (taFailure && now - taFailure.at < TA_FAILURE_TTL_MS) {
-    throw taFailure.error;
-  }
-
-  try {
-    const id = await taVideoId();
-    let master = null;
-    let lastError = null;
-    for (let i = 0; i < TA_ATTEMPTS && !master; i++) {
-      try {
-        master = await taFetchMaster(id);
-      } catch (err) {
-        lastError = err;
-      }
+  if (!force) {
+    const cached = await cacheGetCookie("global");
+    if (cached && cached.cookie && Date.now() < cached.until) {
+      tvaGlobalSession = { at: Date.now(), cookie: cached.cookie };
+      return cached.cookie;
     }
-    if (!master) throw lastError;
-
-    const variants = {};
-    const lines = [];
-    let pending = null;
-    for (const line of master.text.split(/\r?\n/)) {
-      if (line.startsWith("#EXT-X-STREAM-INF")) {
-        const m = line.match(/NAME="([A-Za-z0-9_-]+)"/);
-        const n = Object.keys(variants).length;
-        pending = "v" + (m ? m[1] : n);
-        if (variants[pending]) pending += "_" + n;
-        lines.push(line);
-      } else if (pending && line && !line.startsWith("#")) {
-        variants[pending] = new URL(line, master.base).href;
-        lines.push(pending + ".m3u8"); // relativa: se resuelve contra el Worker
-        pending = null;
-      } else {
-        lines.push(line);
-      }
-    }
-    if (!Object.keys(variants).length) {
-      throw new Error("master de Dailymotion sin variantes");
-    }
-
-    taMaster = { id, at: Date.now(), playlist: lines.join("\n"), variants };
-    taFailure = null;
-    return taMaster;
-  } catch (err) {
-    taFailure = { at: Date.now(), error: err };
-    throw err;
-  }
-}
-
-function playlistResponse(body) {
-  return new Response(body, {
-    status: 200,
-    headers: {
-      "Content-Type": "application/vnd.apple.mpegurl",
-      "Cache-Control": "no-cache, no-store, must-revalidate",
-      ...CORS,
-    },
-  });
-}
-
-// ---------------------------------------------------------------------------
-// tvabierta (sesion con cookie)
-// ---------------------------------------------------------------------------
-
-/** Cookie de sesion de tvabierta (dominio .tvabierta.net), renovada cada 4 min. */
-async function tvaCookie(force) {
-  if (!force && tvaSession && Date.now() - tvaSession.at < TVA_SESSION_TTL_MS) {
-    return tvaSession.cookie;
   }
   const r = await fetch(TVA_SESSION_URL, {
     method: "POST",
@@ -967,25 +724,50 @@ async function tvaCookie(force) {
       Referer: "https://tvabierta.net/",
     },
   });
-  // El runtime de Workers expone varias Set-Cookie con getSetCookie().
-  let cookies = [];
-  if (typeof r.headers.getSetCookie === "function") {
-    cookies = r.headers.getSetCookie();
-  } else {
-    const sc = r.headers.get("set-cookie");
-    if (sc) cookies = [sc];
-  }
-  const jar = cookies.map((c) => c.split(";")[0].trim()).filter(Boolean).join("; ");
+  const jar = extractCookies(r.headers);
   if (!r.ok || !jar) {
-    throw new Error("no dio sesion (HTTP " + r.status + ")");
+    throw new Error("secure/session no dio cookie (HTTP " + r.status + ")");
   }
-  tvaSession = { at: Date.now(), cookie: jar };
+  tvaGlobalSession = { at: Date.now(), cookie: jar };
+  await cachePutCookie("global", { cookie: jar, until: Date.now() + TVA_SESSION_TTL_MS }, 240);
   return jar;
 }
 
-/** Pide target al origen con la cookie de sesion y el Range del cliente. */
-async function tvaFetch(target, request, force) {
-  const cookie = await tvaCookie(force);
+/** Cookie propia por canal (/video/canales/<id>/portal-session -> __Secure-tva-canal). */
+async function tvaCanalCookie(id, force) {
+  const mem = tvaCanalSessions.get(id);
+  if (!force && mem && Date.now() < mem.until) {
+    return mem.cookie;
+  }
+  if (!force) {
+    const cached = await cacheGetCookie("canal/" + id);
+    if (cached && cached.cookie && Date.now() < cached.until) {
+      tvaCanalSessions.set(id, cached);
+      return cached.cookie;
+    }
+  }
+  const r = await fetch(TVA_CANALES_MEDIA + id + "/portal-session", {
+    method: "POST",
+    headers: {
+      "User-Agent": USER_AGENT,
+      Accept: "application/json",
+      Origin: "https://tvabierta.net",
+      Referer: "https://tvabierta.net/",
+    },
+  });
+  const jar = extractCookies(r.headers);
+  const data = await r.json().catch(() => null);
+  if (!r.ok || !jar) {
+    throw new Error("portal-session " + id + ": HTTP " + r.status);
+  }
+  const ttlSec = data && Number.isFinite(data.ttl) && data.ttl >= 30 ? Math.min(90, data.ttl / 2) : 60;
+  const entry = { cookie: jar, until: Date.now() + ttlSec * 1000 };
+  tvaCanalSessions.set(id, entry);
+  await cachePutCookie("canal/" + id, entry, ttlSec);
+  return jar;
+}
+
+async function tvaFetchWithCookie(target, cookie, request) {
   const headers = new Headers({
     "User-Agent": USER_AGENT,
     Accept: "*/*",
@@ -1002,64 +784,116 @@ async function tvaFetch(target, request, force) {
   });
 }
 
-/** /secure-route/<canal> -> URL absoluta del master en el nodo asignado. */
-async function tvaResolve(name, force) {
-  const r = await tvaFetch(TVA_ROUTE_BASE + name, null, force);
-  if (!r.ok) throw new Error("secure-route " + name + ": HTTP " + r.status);
-  const data = await r.json().catch(() => null);
-  let origin;
-  try {
-    origin = new URL(data.url);
-  } catch (err) {
-    throw new Error("secure-route sin url");
-  }
-  if (origin.protocol !== "https:" || !TVA_SECURE_HOSTS.has(origin.hostname)) {
-    throw new Error("nodo no permitido: " + (data && data.url));
-  }
-  return origin.origin + "/secure-hls/" + name + ".m3u8";
-}
-
-/** /tva/<canal>.m3u8: resuelve el nodo, pide el master y lo reescribe. */
-async function tvaChannel(name, request, self) {
+/** Intenta abrir un canal por el sistema "canales" (/video/canales/<id>/<id>.m3u8). */
+async function tvaTryCanales(name, request) {
+  const media = TVA_CANALES_MEDIA + name + "/" + name + ".m3u8";
   let r = null;
-  let media = null;
-  let lastError = null;
-  // Si la cookie caduco (401/403) se renueva y se reintenta una vez.
   for (const force of [false, true]) {
-    try {
-      media = await tvaResolve(name, force);
-      r = await tvaFetch(media, request, force);
-    } catch (err) {
-      lastError = err;
-      r = null;
-      continue;
-    }
+    const cookie = await tvaCanalCookie(name, force);
+    r = await tvaFetchWithCookie(media, cookie, request);
     if ((r.status === 401 || r.status === 403) && !force) continue;
     break;
   }
-  if (!r) throw lastError || new Error("sin respuesta");
-  return tvaDeliver(r, media, request, self);
+  return { r, media };
 }
 
-/** /tvap?u=<url absoluta>: variantes y segmentos, con la cookie puesta. */
-async function tvaProxy(request, url) {
+/** Intenta abrir un canal por el sistema "secure" (/secure-route/<id> -> /secure-hls/<id>.m3u8). */
+async function tvaTrySecure(name, request) {
+  let r = null;
+  let media = null;
+  for (const force of [false, true]) {
+    const cookie = await tvaGlobalCookie(force);
+    const rr = await tvaFetchWithCookie(TVA_ROUTE_BASE + name, cookie, null);
+    if ((rr.status === 401 || rr.status === 403) && !force) continue;
+    if (!rr.ok) throw new Error("secure-route " + name + ": HTTP " + rr.status);
+    const data = await rr.json().catch(() => null);
+    let origin;
+    try {
+      origin = new URL(data.url);
+    } catch (_) {
+      throw new Error("secure-route sin url");
+    }
+    if (origin.protocol !== "https:" || !TVA_SECURE_HOSTS.has(origin.hostname)) {
+      throw new Error("nodo no permitido: " + (data && data.url));
+    }
+    media = origin.origin + "/secure-hls/" + name + ".m3u8";
+    r = await tvaFetchWithCookie(media, cookie, request);
+    if ((r.status === 401 || r.status === 403) && !force) continue;
+    break;
+  }
+  return { r, media };
+}
+
+/** /tva/<canal>.m3u8: prueba primero el sistema recordado/esperado y cae al otro si falla. */
+async function tvaChannel(name, request, self) {
+  const known = tvaModes.get(name);
+  const fresh = known && Date.now() - known.at < TVA_MODE_TTL_MS;
+  const preferred = fresh
+    ? known.mode
+    : TVA_CANALES_HINT.has(name)
+    ? "canales"
+    : "secure";
+  const order = preferred === "canales" ? ["canales", "secure"] : ["secure", "canales"];
+
+  let lastErr = null;
+  let lastResp = null;
+  let lastMedia = null;
+
+  for (const mode of order) {
+    try {
+      const res =
+        mode === "canales"
+          ? await tvaTryCanales(name, request)
+          : await tvaTrySecure(name, request);
+      if (res.r && res.r.ok) {
+        tvaModes.set(name, { mode, at: Date.now() });
+        return tvaDeliver(res.r, res.media, request, self);
+      }
+      if (!lastResp && res.r) {
+        lastResp = res.r;
+        lastMedia = res.media;
+      }
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+
+  tvaModes.delete(name);
+  if (lastResp) {
+    return tvaDeliver(lastResp, lastMedia, request, self);
+  }
+  throw lastErr || new Error("sin respuesta en ambos sistemas");
+}
+
+/** /tvap?u=<url absoluta>: sirve variantes y segmentos con la cookie correspondiente. */
+async function tvaProxy(request, url, self) {
   let target;
   try {
     target = new URL(url.searchParams.get("u") || "");
-  } catch (err) {
+  } catch (_) {
     return new Response("Ruta invalida", { status: 400, headers: CORS });
   }
   if (target.protocol !== "https:" || !TVA_SECURE_HOSTS.has(target.hostname)) {
     return new Response("Ruta no permitida", { status: 403, headers: CORS });
   }
-  let r = await tvaFetch(target.href, request, false);
-  if (r.status === 401 || r.status === 403) {
-    r = await tvaFetch(target.href, request, true);
+
+  const cm = target.pathname.match(TVA_CANAL_PATH_RX);
+  let r;
+  if (cm && target.origin === TVA_CANALES_ORIGIN) {
+    const canalId = cm[1];
+    r = await tvaFetchWithCookie(target.href, await tvaCanalCookie(canalId, false), request);
+    if (r.status === 401 || r.status === 403) {
+      r = await tvaFetchWithCookie(target.href, await tvaCanalCookie(canalId, true), request);
+    }
+  } else {
+    r = await tvaFetchWithCookie(target.href, await tvaGlobalCookie(false), request);
+    if (r.status === 401 || r.status === 403) {
+      r = await tvaFetchWithCookie(target.href, await tvaGlobalCookie(true), request);
+    }
   }
-  return tvaDeliver(r, target.href, request, url.origin);
+  return tvaDeliver(r, target.href, request, self);
 }
 
-/** Pasa la respuesta: si es .m3u8 reescribe sus URLs por /tvap; si no, tal cual. */
 async function tvaDeliver(r, base, request, self) {
   const ctype = r.headers.get("Content-Type") || "";
   const isM3U8 =
@@ -1075,7 +909,7 @@ async function tvaDeliver(r, base, request, self) {
     .map((line) => {
       if (!line) return line;
       if (line.startsWith("#")) {
-        return line.replace(/URI="([^"]+)"/, (_, u) => 'URI="' + wrap(u) + '"');
+        return line.replace(/URI="([^"]+)"/g, (_, u) => 'URI="' + wrap(u) + '"');
       }
       return wrap(line);
     })
@@ -1083,22 +917,31 @@ async function tvaDeliver(r, base, request, self) {
   return playlistResponse(body);
 }
 
-/** Texto para comprobar a mano, tras desplegar, si la sesion funciona. */
 async function tvaStatus() {
-  let body;
+  const lines = ["Estado del puente tvabierta:"];
   try {
-    const media = await tvaResolve("011", true);
-    const r = await tvaFetch(media, null, false);
-    body =
-      "OK: sesion de tvabierta activa.\n" +
-      "Telesistema (011) -> " + media + "\n" +
-      "El master respondio HTTP " + r.status + ".\n";
+    const c11 = await tvaTryCanales("011", null);
+    lines.push(
+      "  [canales] Telesistema (011) -> " + c11.media + " (HTTP " + c11.r.status + ")"
+    );
   } catch (err) {
-    body =
-      "FALLO: " + err.message + "\n" +
-      "Si tvabierta bloquea las IPs de Cloudflare, el puente no puede salir.\n";
+    lines.push("  [canales] FALLO en 011: " + err.message);
   }
-  return new Response(body, {
+  try {
+    const c20 = await tvaTrySecure("020", null);
+    lines.push(
+      "  [secure]  Cielo TV (020)    -> " + c20.media + " (HTTP " + c20.r.status + ")"
+    );
+  } catch (err) {
+    lines.push("  [secure]  FALLO en 020: " + err.message);
+  }
+  if (tvaModes.size) {
+    lines.push("\nCanales resueltos en este nodo:");
+    for (const [id, m] of tvaModes) {
+      lines.push("  " + id + ": " + m.mode);
+    }
+  }
+  return new Response(lines.join("\n") + "\n", {
     status: 200,
     headers: {
       "Content-Type": "text/plain; charset=utf-8",

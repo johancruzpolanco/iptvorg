@@ -1,130 +1,39 @@
 #!/usr/bin/env python3
 """
-Genera lista.m3u para IPTV Smarters:
+Genera las listas M3U optimizadas para IPTV Smarters, TiviMate y reproductores HLS:
 
-  1. Grupo DOMINICANOS: los canales de la categoria RD de la API de tvabierta,
-     ordenados por numero de canal, mas los enlaces propios que sustituyen a
-     los de la API cuando tenemos uno mejor (los de Telemicro, que van por
-     nuestro proxy).
-  2. Detras, los canales propios de fuera de RD (CANALES_EXTRA), la lista en
-     espanol de iptv-org, los canales hispanos de Free-TV y otras categorias
-     de tvabierta (HISPANOS, DEPORTES, MX, PE...), sin los que ya salen antes
-     para que no haya duplicados, repartidos en grupos en espanol (Noticias,
-     Deportes, Documentales... y Generales por pais).
-  3. Al final, los grupos "Pluto TV" (Latinoamerica, por el Worker) y
-     "Samsung TV Plus" (Espana).
+  - lista.m3u          Lista completa (RD + Internacionales + TDT + FAST)
+  - lista_limpia.m3u   Sin canales [Geo-blocked], [Not 24/7] ni HTTP inseguros externos
+  - rd.m3u             Edicion ligera: DOMINICANOS + Regionales RD + Radios RD + Telemundo US/PR
+  - radios_rd.m3u      Emisoras dominicanas separadas de los canales de TV
 
-    python build_list.py                  genera lista.m3u
-    python build_list.py --check          verifica cada enlace (video real)
-    python build_list.py --check --drop-broken   omite los que fallen
-    python build_list.py --no-base        solo el grupo DOMINICANOS
+Orden de grupos en lista.m3u:
+  1. DOMINICANOS: canales nacionales/principales de RD (API tvabierta RD + enlaces
+     propios mejorados y puentes del Worker), ordenados por numero de canal, con
+     tvg-id rescatado automaticamente para tener guia EPG.
+  2. DOMINICANOS - Regionales: canales provinciales y locales de RD (.do) de
+     iptv-org y Free-TV que no salian en tvabierta, reunidos junto a DOMINICANOS.
+  3. Radios RD: emisoras dominicanas separadas para no mezclar solo-audio en TV.
+  4. Categorias en espanol (Noticias, Deportes, Peliculas, Series, Documentales,
+     Infantiles, Entretenimiento, Musica, Cultura y educacion, Estilo de vida,
+     Religiosos, Institucionales y Generales por pais) combinando:
+       - Canales propios (Telemundo 47 NY, Telemundo PR, Telemundo 51 Miami, Telemundo 52 LA)
+       - iptv-org (espanol + paises do/pr para no perder feeds sin etiqueta spa)
+       - TDTChannels (Espana e Internacionales legales, usando sus mirrors como alternativas)
+       - Free-TV (grupos hispanos revisados a mano)
+       - tvabierta (categorias extra en espanol)
+  5. Plataformas FAST gratuitas al final:
+       - Pluto TV (Latinoamerica mx/ar/cl, EE.UU. Latino y Espana por el Worker)
+       - Samsung TV Plus (EE.UU. Latino —mejor CDN desde RD— + Espana, sin DRM)
+       - Rakuten TV (canales FAST en espanol)
+
+Uso:
+    python build_list.py                        genera todas las listas
+    python build_list.py --check                verifica enlaces propios y de RD
+    python build_list.py --check --drop-broken  omite los que fallen en --check
+    python build_list.py --no-base              genera solo los canales de RD
 
 Codigos de salida:  0 ok | 1 error irrecuperable | 2 --strict con fallos
-
-NOTAS DE MANTENIMIENTO
-  - Los canales de Telemicro (Telecentro, Telemicro 5, Digital 15) pasan por un
-    Cloudflare Worker (worker.js). El servidor exige cabecera Referer en el
-    playlist Y en cada segmento, e IPTV Smarters no manda cabeceras propias:
-    ignora los #EXTVLCOPT y no entiende el sufijo "|Referer=..." de la URL.
-  - Usar live4.telemicro.com.do, NO live2: live2 reparte entre dos backends, la
-    sesion (nimblesessionid) se crea en uno y el segmento se pide al otro, lo
-    que da 403/404 intermitentes. Por eso estos canales no toman como
-    alternativa los de iptv-org (van por /h/ a live2): cuando el --check
-    fallaba se publicaba ese enlace en vez del /live/ del Worker.
-  - Teleantillas NO va por el Worker. Su pagina emite con un embed de
-    Dailymotion, pero Dailymotion bloquea a Cloudflare (403 E030) y desde el
-    Worker nunca sale la senal. Se usa tvabierta como principal (por peticion
-    del usuario) y el Flussonic de iptv-org queda como alternativa. Ojo: la
-    retransmision de tvabierta se reinicia a menudo (MEDIA-SEQUENCE vuelve a 0;
-    3 veces en 2 horas el 13/09/2026) y Smarters puede congelarse en cada
-    reinicio.
-  - Los canales de iptv-org que piden Referer/User-Agent (http-referrer,
-    http-user-agent, #EXTVLCOPT, sufijo "|Referer=") se publican ya cambiados
-    por enlaces /h/<token>/... del Worker, que es quien pone esas cabeceras.
-    Asi funcionan tambien las pantallas que leen lista.m3u por jsDelivr. El
-    token va firmado con PROXY_KEY, que tiene que ser el MISMO secreto en el
-    repo (Settings > Secrets > Actions) y en el Worker. Sin el, esos canales
-    se publican como vienen (y solo funcionan en VLC y similares).
-  - hls.tvabierta.net: desde ~05/12/2026 toda esa red exige la sesion con
-    cookie del sitio (POST /api/tv/secure/session; luego /secure-route/<canal>
-    y /secure-hls/<canal>.m3u8). Un reproductor externo no la hace y /hls/<x>
-    .m3u8 le da 401 (en la web de tvabierta si cargan: por eso "cargan en la
-    pagina y no en la lista"). aplicar_tva_bridge() enruta TODO enlace de
-    hls.tvabierta.net por /tva/<x>.m3u8 del Worker, que mantiene la sesion y
-    sirve la senal (ver worker.js). Afecta a RD (Telemedios, Color Vision,
-    Telesistema, Ztv, Antena 21, Teleuniverso, CDN Deportes, Coral, Noticias
-    SIN, Rumba, Tv3, Zol) y a los internacionales que tvabierta re-emite (bein,
-    Fuel TV, CBC Kids, Univision...). Riesgo: si tvabierta llega a bloquear las
-    IPs de Cloudflare, el puente no puede salir (comprobar en /tva/estado).
-    Desde ~14/12/2026 hay dos sistemas: el de arriba y "canales" (cookie propia
-    por canal en hls-us2 /video/canales/<id>/; Color Vision, Telesistema,
-    Antena 7, Teleuniverso, wapa, zol...; en esos /secure-hls/ da 410 Gone).
-    El Worker prueba cada canal por los dos y recuerda cual sirve, asi que aqui
-    no hay que marcar nada: la lista sigue con /tva/<x>.m3u8 para todos.
-  - Telemicro: desde ~15/12/2026 el master de live4 apunta la variante a
-    https://72.251.5.171:8443/... (certificado valido para la IP, sin Referer ni
-    sesion), asi que el reproductor pide variante y segmentos directo y solo el
-    master pasa por el Worker. Telemicro 5 cambio de "55" a telemicrocast_1080p.
-  - Color Vision (009) y Telesistema 11 (011) llevan "sin_alternativas" para no
-    caer en el enlace de la API (cdn4.wind.do), que fuera de RD da un slate
-    "regionblock" ("no disponible"). Su url /hls/00X.m3u8 la reescribe el puente.
-  - RTVD (004) y TV Quisqueya tienen fuente propia que NO pide la sesion (RTVD:
-    protvradiostream, oficial de rtvd.gob.do; TV Quisqueya: livescast, la de
-    iptv-org), asi que van directos, sin pasar por el puente.
-  - Teleuniverso 29 viene de la API de tvabierta (por peticion del usuario).
-    Esta en RESPALDOS con api_name "teleuniverso" para que case con el canal de
-    la API y lo renombre (antes "teleuniversotv": no casaba y salia duplicado).
-    Su enlace de hls.tvabierta.net lo reescribe el puente igual que los demas.
-  - Antena 7 es canal propio: la API de tvabierta lo quito de RD (el 7 paso a
-    ser Pulso Vision, 29/09/2026). Su senal oficial no pide cabeceras, asi que
-    NO va por el Worker. El enlace se relee de "streamUrl" en su pagina en
-    cada build ("stream_page"); la pagina limita el reproductor a visitas de
-    RD, pero es solo en el navegador (ip-api). El CDN SI da 403 a GitHub
-    Actions (30/09/2026; desde RD y desde otros servidores responde 200), asi
-    que con --check el 403 no cuenta como caida ("ignorar_403") y se publica
-    la senal oficial. Si falla de otra forma se pasa a tvabierta (007).
-  - Telemundo 47 (New York) (CANALES_EXTRA, grupo Noticias; nombre puesto por
-    peticion del usuario) es la senal FAST "Telemundo Noticias Noreste" de
-    Xumo que pone telemundo47.com/ver/ (MediaTailor tras CloudFront,
-    hasta 1080p, sin cabeceras ni token). Sin la query da 400; los ads.* en
-    mayusculas (APP_NAME...) son huecos que la pagina tampoco rellena. El
-    enlace se relee de "m3u8_url" en la pagina en cada build. El "Telemundo
-    Noreste" de tvabierta es la misma senal retransmitida en 432p: se quita
-    (ALIAS).
-  - "alternatives": enlaces de repuesto. Con --check, si el principal falla se
-    publica el primero de ellos que funcione.
-  - NO fijar enlaces de dmcdn.net (Dailymotion): llevan un token sec2(...) que
-    caduca en horas. Tampoco fijar los /memfs/<uuid> de tvabierta: son ids de
-    proceso que cambian si el canal reinicia. Por eso se resuelven por API.
-  - Verificar solo el playlist no sirve: devuelve 200 aunque los segmentos
-    fallen. Y hay que pedir el ULTIMO segmento, no el primero: la playlist de
-    un directo es una ventana deslizante y el mas antiguo puede haber expirado.
-  - Cada descarga del --check lleva tope de bytes y de tiempo (leer()). La
-    API de tvabierta mete radios en RD (Cdnradio, 13/11/2026): un audio/mpeg
-    de Icecast que no termina nunca y que, sin tope, dejaba el --check
-    colgado hasta el timeout del workflow (cancelado, sin lista nueva, desde
-    el 18/11/2026). Esos flujos directos cuentan como OK si llega audio.
-  - Duplicados: un canal de iptv-org/Free-TV/tvabierta se descarta si ya esta
-    antes con el mismo tvg-id, el mismo enlace (host + ruta) o el mismo nombre
-    normalizado (clave_canal: "CV Vision TV (288p)" y "cvvision" -> "cvvision").
-    Contra DOMINICANOS solo se comparan los canales de RD (tvg-id .do): hay
-    nombres repetidos en otros paises (Telefuturo de Paraguay). Si el
-    duplicado trae otro enlace, queda como alternativa del canal de arriba.
-    Los que el nombre no delata van en ALIAS ("CDN" es "cdn37").
-  - Pluto TV: el enlace sin token (service-stitcher/stitch/hls) devuelve 200
-    pero es un video de relleno igual para todos los canales, y jmp2.uk/plu-
-    (el que trae iptv-org) da 403 "channel not permitted for partner" a los
-    canales de Latinoamerica. Hace falta un token de boot.pluto.tv, que dura
-    24 h: por eso cada canal apunta a /pluto/<id>.m3u8 del Worker, que pide el
-    token y redirige. Los Pluto de iptv-org se quitan para no tenerlos dos
-    veces (y rotos). No se verifican con --check: desde GitHub no da la senal
-    de Latinoamerica.
-  - Samsung TV Plus solo tiene Espana en la region hispana. Desde RD funcionan
-    unos 2 de cada 3 (06/10/2026); el resto da 403/400 por bloqueo a Espana.
-    Los que llevan DRM (license_url) se omiten: Smarters no los reproduce.
-  - Plex NO se usa: jmp2.uk lo sirve con un X-Plex-Token compartido que
-    devuelve 429 casi siempre, y los de Mexico dan 404 fuera de Mexico (de 60
-    probados desde RD funcionaron 11, el 06/10/2026).
 """
 
 import argparse
@@ -149,23 +58,35 @@ BROWSER_UA = (
 )
 
 GROUP = "DOMINICANOS"
+GROUP_RD_REGIONAL = "DOMINICANOS - Regionales"
+GROUP_RADIOS_RD = "Radios RD"
+
 DEFAULT_OUTPUT = "lista.m3u"
+CLEAN_OUTPUT = "lista_limpia.m3u"
+RD_OUTPUT = "rd.m3u"
+RADIOS_OUTPUT = "radios_rd.m3u"
 
 SOURCE_URL = "https://iptv-org.github.io/iptv/languages/spa.m3u"
+IPTVORG_EXTRA_COUNTRIES = [
+    ("do", "https://iptv-org.github.io/iptv/countries/do.m3u"),
+    ("pr", "https://iptv-org.github.io/iptv/countries/pr.m3u"),
+]
+
 TVABIERTA_API = "https://tvabierta.net/api/tv/channels.json"
 TVABIERTA_CATEGORY = "RD"
 
-# Free-TV: lista revisada a mano. Su group-title es el pais; de ella solo se
-# toman estos grupos. "News (ES)" son noticias en espanol de varios paises.
+# TDTChannels: JSON oficial con canales abiertos de Espana e Internacionales y
+# multiples opciones de stream por canal.
+TDTCHANNELS_JSON = "https://www.tdtchannels.com/lists/tv.json"
+
+# Free-TV: lista curada a mano.
 FREETV_URL = "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8"
 FREETV_GRUPOS = {
-    "Argentina", "Chile", "Costa Rica", "Dominican Republic", "Mexico",
-    "Paraguay", "Peru", "Spain", "Venezuela", "News (ES)",
+    "Argentina", "Chile", "Colombia", "Costa Rica", "Dominican Republic",
+    "Mexico", "Paraguay", "Peru", "Spain", "Uruguay", "Venezuela", "News (ES)",
 }
 
-# Otras categorias de tvabierta (ademas de RD): categoria -> (categoria al
-# estilo iptv-org para clasificar(), pais). No van US, LocalNow, BR, NEWS ni
-# CHRISTIAN: casi todo es en ingles, portugues, arabe o fines.
+# Categorias adicionales de tvabierta en espanol.
 TVABIERTA_EXTRA = {
     "HISPANOS": ("General", ""), "DEPORTES": ("Sports", ""),
     "PELICULAS": ("Movies", ""), "KIDS": ("Kids", ""), "MUSIC": ("Music", ""),
@@ -177,39 +98,56 @@ TVABIERTA_EXTRA = {
     "CR": ("General", "cr"), "PA": ("General", "pa"), "SV": ("General", "sv"),
 }
 
-# Canales que tvabierta mete en RD sin ser dominicanos: van con los demas,
-# en el grupo de esa categoria.
+# Canales que tvabierta mete en RD sin ser dominicanos.
 NO_DOMINICANOS = {"bloomberg": "News"}
 
-# Canales gratis con anuncios. i.mjh.nz publica la parrilla de cada region
-# (id, nombre, logo, numero); ver NOTAS para Pluto, Samsung y Plex.
+# Plataformas FAST (Pluto TV, Samsung TV Plus, Rakuten TV).
 PLUTO_CHANNELS = "https://i.mjh.nz/PlutoTV/.channels.json.gz"
-PLUTO_REGIONES = ["mx", "ar"]
+# Orden de preferencia: primero LATAM (mx, ar, cl), luego US en espanol, luego Espana.
+PLUTO_REGIONES_LATAM = ["mx", "ar", "cl"]
 PLUTO_GROUP = "Pluto TV"
+PLUTO_ES_GROUP = "Pluto TV España"
+
 SAMSUNG_CHANNELS = "https://i.mjh.nz/SamsungTVPlus/.channels.json.gz"
-SAMSUNG_REGION = "es"
 SAMSUNG_GROUP = "Samsung TV Plus"
 
-# Guias de programacion (EPG) que casan con los tvg-id de Pluto y Samsung.
+RAKUTEN_ES_URL = "https://www.apsattv.com/rakuten_es.m3u"
+RAKUTEN_GROUP = "Rakuten TV"
+
+# Guias de programacion (EPG XMLTV) para RD, Pluto (MX/AR/CL/ES), Samsung (US/ES) y TDT.
 EPG_URLS = [
+    "https://iptv-epg.org/files/epg-do.xml.gz",
     "https://i.mjh.nz/PlutoTV/mx.xml.gz",
+    "https://i.mjh.nz/PlutoTV/ar.xml.gz",
+    "https://i.mjh.nz/PlutoTV/cl.xml.gz",
+    "https://i.mjh.nz/PlutoTV/es.xml.gz",
+    "https://i.mjh.nz/SamsungTVPlus/us.xml.gz",
     "https://i.mjh.nz/SamsungTVPlus/es.xml.gz",
+    "https://www.tdtchannels.com/epg/TV.xml.gz",
+]
+EPG_RD_ONLY = [
+    "https://iptv-epg.org/files/epg-do.xml.gz",
 ]
 
-# Va en el codigo a proposito: cuando dependia de una variable del repo, la
-# lista se publicaba sin proxy y Telecentro no cargaba en Smarters.
 DEFAULT_PROXY = "https://tc13.johanecruzpolanco.workers.dev"
 PROXY_BASE = os.environ.get("PROXY_BASE", DEFAULT_PROXY).rstrip("/")
-
-# Secreto compartido con el Worker para firmar los enlaces /h/... (ver NOTAS).
 PROXY_KEY = os.environ.get("PROXY_KEY", "")
+CLIENT_KEY = os.environ.get("CLIENT_KEY", "").strip()
 
-# Enlaces de hls.tvabierta.net: desde ~05/12/2026 toda esa red exige la sesion
-# con cookie del sitio (POST /api/tv/secure/session) y da 401 a reproductores
-# externos (solo la web de tvabierta la resuelve). Se enrutan por /tva/ del
-# Worker, que mantiene la sesion y sirve la senal (ver worker.js). Sin proxy se
-# dejan como vienen (no funcionan fuera de la web, pero no hay alternativa).
 TVA_HLS_RX = re.compile(r"^https://hls\.tvabierta\.net/hls/([A-Za-z0-9_-]+)\.m3u8$")
+WORKER_TVA_RX = re.compile(r"/tva/([A-Za-z0-9_-]+)\.m3u8$")
+
+HDR_SIG_BYTES = 16
+
+
+def effective_proxy(base, client_key=""):
+    """Anade /k/<CLIENT_KEY> a la base del Worker si CLIENT_KEY esta configurada."""
+    base = (base or "").rstrip("/")
+    if not base or not client_key:
+        return base
+    if "/k/" in base:
+        return base
+    return "%s/k/%s" % (base, client_key)
 
 
 def tva_bridge_url(url, proxy):
@@ -221,8 +159,7 @@ def tva_bridge_url(url, proxy):
 
 
 def aplicar_tva_bridge(canales, proxy):
-    """Enruta por el Worker (/tva/) cada enlace de hls.tvabierta.net, principal o
-    alternativa. Si no hay proxy no cambia nada."""
+    """Enruta por el Worker (/tva/) cada enlace de hls.tvabierta.net."""
     if not proxy:
         return canales
     for c in canales:
@@ -234,16 +171,14 @@ def aplicar_tva_bridge(canales, proxy):
                                  for a in c["alternatives"]]
     return canales
 
-# Igual que HDR_SIG_BYTES en worker.js.
-HDR_SIG_BYTES = 16
 
-# Canales propios: sustituyen al de la API con el mismo "api_name" porque
-# tenemos un enlace mejor. El resto de la categoria RD se importa tal cual.
+# Canales propios de RD: sustituyen al de la API con el mismo "api_name".
 CHANNELS = [
     {
         "name": "Telecentro 13",
         "number": 13,
         "api_name": "telecentro",
+        "tvg_id": "Telecentro.do",
         "url": "https://live4.telemicro.com.do/live/telecentrocast_1080p/playlist.m3u8",
         "proxy_path": "/live/telecentrocast_1080p/playlist.m3u8",
         "logo": "https://i.imgur.com/F17zNXh.png",
@@ -252,8 +187,7 @@ CHANNELS = [
         "name": "Telemicro 5",
         "number": 5,
         "api_name": "telemicro",
-        # El 55 dejo de emitir (~15/12/2026, "Esperando una fuente activa.");
-        # su reproductor (players/5tv/index_pc.php) usa ahora telemicrocast_1080p.
+        "tvg_id": "Telemicro.do",
         "url": "https://live4.telemicro.com.do/live/telemicrocast_1080p/playlist.m3u8",
         "proxy_path": "/live/telemicrocast_1080p/playlist.m3u8",
         "logo": "https://i.imgur.com/WhgySAk.png",
@@ -262,6 +196,7 @@ CHANNELS = [
         "name": "Digital 15",
         "number": 15,
         "api_name": "digital15",
+        "tvg_id": "Digital15.do",
         "url": "https://live4.telemicro.com.do/live/digital15cast_1080p/playlist.m3u8",
         "proxy_path": "/live/digital15cast_1080p/playlist.m3u8",
         "logo": "https://i.imgur.com/v3mkmZa.png",
@@ -270,11 +205,7 @@ CHANNELS = [
         "name": "Teleantillas",
         "number": 10,
         "api_name": "teleantillas",
-        # tvabierta como principal (por peticion del usuario). Ojo: se reinicia
-        # con frecuencia y puede congelar Smarters. Sin alternativa: el
-        # Flussonic 45.171.108.253/TELEANTILLAS era NTV (iptv-org #59442,
-        # 21/11/2026) y ya da 404; el de tvinsur es Telemundo PR; Dailymotion
-        # ata el enlace a la IP que lo pide y bloquea Cloudflare (15/12/2026).
+        "tvg_id": "Teleantillas.do",
         "url": "https://hls.tvabierta.net/hls/010.m3u8",
         "logo": "https://tvabierta.net/010.png",
     },
@@ -282,13 +213,9 @@ CHANNELS = [
         "name": "Color Visión",
         "number": 9,
         "api_name": "colorvision",
-        # Senal de tvabierta: el enlace /hls/009.m3u8 se enruta por /tva/ del
-        # Worker (aplicar_tva_bridge), que mantiene la sesion con cookie que el
-        # sitio exige desde ~05/12/2026. sin_alternativas para no caer en el
-        # enlace de la API (wind.do), que fuera de RD da un slate "regionblock".
+        "tvg_id": "ColorVision.do",
         "url": "https://hls.tvabierta.net/hls/009.m3u8",
         "sin_alternativas": True,
-        # Enlace que trae la API para este canal: no se importa aparte.
         "enlaces_api": ["https://cdn4.wind.do/streams/colorvision/colorvision_master.m3u8"],
         "logo": "https://tvabierta.net/009.png",
     },
@@ -296,13 +223,9 @@ CHANNELS = [
         "name": "Telesistema 11",
         "number": 11,
         "api_name": "telesistema",
-        # Igual que Color Vision: /hls/011.m3u8 se enruta por /tva/ del Worker
-        # (aplicar_tva_bridge). sin_alternativas para no caer en wind.do, que
-        # fuera de RD da el slate "regionblock". Su web oficial usa Dailymotion,
-        # que bloquea las IPs de Cloudflare (no sirve desde el Worker).
+        "tvg_id": "Telesistema11.do",
         "url": "https://hls.tvabierta.net/hls/011.m3u8",
         "sin_alternativas": True,
-        # Enlace que trae la API para este canal: no se importa aparte.
         "enlaces_api": ["https://cdn4.wind.do/streams/telesistema/telesistema_master.m3u8"],
         "logo": "https://tvabierta.net/011.png",
     },
@@ -310,55 +233,41 @@ CHANNELS = [
         "name": "Antena 7",
         "number": 7,
         "api_name": "antena7",
-        # Senal oficial (OvenMediaEngine tras CloudFront, 720p/360p/236p, sin
-        # cabeceras ni token). La pagina la trae en "streamUrl"; se relee en
-        # cada build por si cambia y este enlace queda de respaldo.
-        "url": "https://d3gie3ig6argu.cloudfront.net/ts:abr.m3u8",
+        "tvg_id": "Antena7.do",
+        "url": "https://ddycmnicl95kp.cloudfront.net/live/1odfmwd056bc/master.m3u8",
         "stream_page": "https://www.antena7.com.do/envivo-canal-7/",
-        "alternatives": ["https://hls.tvabierta.net/hls/007.m3u8"],
-        # El CDN da 403 a GitHub Actions (y no a los usuarios): ver NOTAS.
+        "alternatives": [
+            "https://d3gie3ig6argu.cloudfront.net/ts:abr.m3u8",
+            "https://hls.tvabierta.net/hls/007.m3u8",
+        ],
         "ignorar_403": True,
         "logo": "https://tvabierta.net/007.png",
     },
     {
-        "name": "RTVD",
+        "name": "RTVD 4",
         "number": 4,
         "api_name": "rtvd",
-        # Senal oficial de RTVD (rtvd.gob.do -> protvradiostream, 1080p). La API
-        # de tvabierta da hls.tvabierta.net/hls/004.m3u8, que desde ~05/12/2026
-        # esta tras la sesion con cookie del sitio (POST /api/tv/secure/session)
-        # y responde 401 a reproductores externos (IPTV Smarters, VLC): solo la
-        # pagina de tvabierta lo resuelve. El enlace oficial no pide cabeceras.
+        "tvg_id": "RTVD4.do",
         "url": "https://cdn.protvradiostream.com/canal4rd-1/ngrp:canal4rd-1_all/playlist.m3u8",
+        "alternatives": ["https://hls.tvabierta.net/hls/004.m3u8"],
         "logo": "https://tvabierta.net/004.png",
     },
     {
         "name": "TV Quisqueya",
         "number": 76,
         "api_name": "tvquisqueya",
-        # Igual que RTVD: la API da hls.tvabierta.net/hls/tvquisqueya.m3u8 (401
-        # tras la sesion). Este enlace (livescast, el que trae iptv-org) no pide
-        # cabeceras y sirve la senal a cualquier reproductor.
+        "tvg_id": "QuisqueyaTV.do",
         "url": "https://cloud5.livescast.com:19360/canaltvquisqueya/canaltvquisqueya.m3u8",
         "logo": "https://tvabierta.net/tvquisqueya.png",
     },
 ]
 
-# "streamUrl" que las paginas WordPress de Mediatique (Antena 7) embeben en su
-# configuracion (wpApp.appModel.schedule), con las barras escapadas.
 STREAM_URL_RX = re.compile(r'"streamUrl":"(https?:[^"]+?\.m3u8[^"]*)"')
-
-# "m3u8_url" del JSON que las paginas de NBC (Telemundo 47) meten en un
-# atributo HTML: comillas como &quot;, & como &amp; y barras escapadas.
 M3U8_URL_RX = re.compile(r'm3u8_url&quot;:&quot;(https?:[^\s"<>]+?\.m3u8[^\s"<>]*?)&quot;')
 
-# Canales propios de fuera de RD: van con los de iptv-org, en el grupo que les
-# toque por "category" (al estilo iptv-org) y nombre, ver clasificar(). Entran
-# antes que iptv-org, Free-TV y tvabierta: si alguna trae el mismo canal, se
-# queda este. Por lo demas, mismas claves que CHANNELS.
+# Canales propios fuera de RD (senales oficiales 1080p de Telemundo NY, PR, Miami y LA).
 CANALES_EXTRA = [
     {
-        # Por peticion del usuario; Xumo lo llama Telemundo Noticias Noreste.
         "name": "Telemundo 47 (New York)",
         "category": "News",
         "country": "us",
@@ -371,10 +280,7 @@ CANALES_EXTRA = [
                "&ads._fw_content_language=es&ads._fw_content_rating=tv-g",
         "stream_page": "https://www.telemundo47.com/ver/",
         "stream_rx": M3U8_URL_RX,
-        # La pagina lo trae con mas huecos de anuncios en la query: mientras
-        # la ruta sea la misma se deja este, mas corto (ver NOTAS).
         "solo_ruta": True,
-        # El otro enlace de la pagina (11603), con la misma query.
         "alternatives": [
             "https://d368vp0qqzvkid.cloudfront.net/11603/88889716/hls/master.m3u8"
             "?ads.xumo_channelId=88889716a&ads.xumo_streamId=88889716"
@@ -384,34 +290,101 @@ CANALES_EXTRA = [
             "&ads._fw_content_category=IAB12&ads._fw_content_genre=news"
             "&ads._fw_content_language=es&ads._fw_content_rating=tv-g",
         ],
-        "logo": "https://image.xumo.com/v1/channels/channel/88889716/248x140.png"
-                "?type=color_onBlack",
+        "logo": "https://image.xumo.com/v1/channels/channel/88889716/248x140.png?type=color_onBlack",
+    },
+    {
+        "name": "Telemundo Puerto Rico",
+        "category": "News",
+        "country": "pr",
+        "url": "https://d2kowtvrzzi7ps.cloudfront.net/11602/88889718/hls/playlist.m3u8"
+               "?ads.xumo_channelId=88889718&ads.xumo_streamId=88889718"
+               "&ads.csid=nbc_us_PLATFORM_telemundonoticiaspuertorico_ssai"
+               "&ads.caid=telemundonoticiaspuertorico&ads.appName=APP_NAME"
+               "&ads.appVersion=APP_VERSION&ads._fw_app_bundle=APP_BUNDLE"
+               "&ads._fw_content_category=IAB12&ads._fw_content_genre=news"
+               "&ads._fw_content_language=es&ads._fw_content_rating=tv-g",
+        "stream_page": "https://www.telemundopr.com/en-vivo/",
+        "stream_rx": M3U8_URL_RX,
+        "solo_ruta": True,
+        "alternatives": [
+            "https://d368vp0qqzvkid.cloudfront.net/11603/88889718/hls/playlist.m3u8"
+            "?ads.xumo_channelId=88889718&ads.xumo_streamId=88889718"
+            "&ads.caid=telemundonoticiaspuertorico",
+        ],
+        "logo": "https://image.xumo.com/v1/channels/channel/88889718/248x140.png?type=color_onBlack",
+    },
+    {
+        "name": "Telemundo 51 (Miami)",
+        "category": "News",
+        "country": "us",
+        "url": "https://d2kowtvrzzi7ps.cloudfront.net/11602/88889703/hls/master.m3u8"
+               "?ads.xumo_channelId=88889703a&ads.xumo_streamId=88889703"
+               "&ads.csid=nbc_us_PLATFORM_telemundonoticiasfl_ssai"
+               "&ads.caid=TelemundoNoticiasFL&ads.appName=APP_NAME"
+               "&ads.appVersion=APP_VERSION&ads._fw_app_bundle=APP_BUNDLE"
+               "&ads._fw_content_category=IAB12&ads._fw_content_genre=news"
+               "&ads._fw_content_language=es&ads._fw_content_rating=tv-g",
+        "stream_page": "https://www.telemundo51.com/en-vivo/",
+        "stream_rx": M3U8_URL_RX,
+        "solo_ruta": True,
+        "alternatives": [
+            "https://d368vp0qqzvkid.cloudfront.net/11603/88889703/hls/master.m3u8"
+            "?ads.xumo_channelId=88889703a&ads.xumo_streamId=88889703"
+            "&ads.caid=TelemundoNoticiasFL",
+        ],
+        "logo": "https://image.xumo.com/v1/channels/channel/88889703/248x140.png?type=color_onBlack",
+    },
+    {
+        "name": "Telemundo 52 (Los Ángeles)",
+        "category": "News",
+        "country": "us",
+        "url": "https://d2kowtvrzzi7ps.cloudfront.net/11602/88889714/hls/master.m3u8"
+               "?ads.xumo_channelId=88889714a&ads.xumo_streamId=88889714"
+               "&ads.csid=nbc_us_PLATFORM_telemundonoticiasca_ssai"
+               "&ads.caid=TelemundoNoticiasCA&ads.appName=APP_NAME"
+               "&ads.appVersion=APP_VERSION&ads._fw_app_bundle=APP_BUNDLE"
+               "&ads._fw_content_category=IAB12&ads._fw_content_genre=news"
+               "&ads._fw_content_language=es&ads._fw_content_rating=tv-g",
+        "stream_page": "https://www.telemundo52.com/en-vivo/",
+        "stream_rx": M3U8_URL_RX,
+        "solo_ruta": True,
+        "alternatives": [
+            "https://d368vp0qqzvkid.cloudfront.net/11603/88889714/hls/master.m3u8"
+            "?ads.xumo_channelId=88889714a&ads.xumo_streamId=88889714"
+            "&ads.caid=TelemundoNoticiasCA",
+        ],
+        "logo": "https://image.xumo.com/v1/channels/channel/88889714/248x140.png?type=color_onBlack",
     },
 ]
 
-# Canales que se toman de la API. Aqui solo se fija el nombre con el que se
-# muestran y un enlace de respaldo que se usa SOLO si la API no trae el canal
-# (no esta, viene deshabilitado, sin stream, o la API no responde).
 RESPALDOS = [
     {
-        # api_name "teleuniverso" para que case con el canal de la API (que se
-        # llama "Teleuniverso"): asi este respaldo lo renombra a "Teleuniverso
-        # 29" en vez de salir como un segundo canal duplicado. Antes era
-        # "teleuniversotv", que no casaba, y salian los dos.
         "name": "Teleuniverso 29",
         "number": 29,
         "api_name": "teleuniverso",
+        "tvg_id": "Teleuniverso.do",
         "url": "https://hls.tvabierta.net/hls/029.m3u8",
-        "logo": "",
+        "logo": "https://tvabierta.net/029.png",
+    },
+    {
+        "name": "Luna TV Canal 53",
+        "number": 53,
+        "api_name": "lunatv",
+        "tvg_id": "LunaTV.do",
+        "url": "https://stream.lunatv.do/hls/prueba.m3u8",
+        "logo": "https://tvabierta.net/lunatv.png",
     },
 ]
 
-# Nombre con el que se muestran los canales de tvabierta, que vienen como
-# "boncheslatinostv" o "cvvision". Clave: clave_nombre() del nombre de la API.
-# Los que no estan aqui pasan por bonito().
+# Emisoras de solo audio o radio-cabina que tvabierta mete en RD: se separan a Radios RD.
+CLAVES_RADIO_RD = {
+    "cdnradio", "makaoradio", "z101", "zol1065", "rumbafm",
+}
+
+# Diccionario ampliado de nombres limpios para canales de tvabierta.
 NOMBRES = {
     # RD
-    "a7tv": "A7 TV", "rnn": "RNN", "latinostvny": "Latinos TV NY",
+    "a7tv": "A7 TV", "rnn": "RNN 27", "latinostvny": "Latinos TV NY",
     "boncheslatinostv": "Bonches Latinos TV", "manaclartv": "Manaclar TV",
     "canal19": "Cinevisión Canal 19", "elpuertotv": "El Puerto TV",
     "multivision": "Multivisión", "canalda": "Canalda 26",
@@ -419,30 +392,49 @@ NOMBRES = {
     "bellavision": "Bellavisión", "retv": "R&E TV", "lareina": "La Reina TV",
     "jimanitv": "Jimaní TV", "oepm": "OEPM TV", "colorvision": "Color Visión",
     "zonavision": "Zona Visión", "telecibao": "Telecibao",
-    "cvvision": "CV Visión", "rtvd": "RTVD", "telesistema": "Telesistema 11",
+    "cvvision": "CV Visión", "rtvd": "RTVD 4", "telesistema": "Telesistema 11",
     "teleunion": "Teleunión", "cielotv": "Cielo TV", "antena21": "Antena 21",
-    "vtv32": "VTV 32", "cdn37": "CDN 37", "acentotv": "Acento TV",
+    "vtv32": "VTV 32", "cdn37": "CDN 37", "cdndeportes": "CDN Deportes",
+    "cdnradio": "CDN Radio", "makaoradio": "Makao Radio",
+    "acentotv": "Acento TV", "coral": "Coral 39", "supercanal": "Supercanal 33",
     "cotubanamatv": "Cotubanamá TV", "misioneltv": "Misión EL TV",
     "tvluz": "TV Luz", "santacruztv": "Santa Cruz TV", "makaotv": "Makao TV",
-    "adoram": "Adoram TV", "radioemanuel": "Radio Emanuel TV",
-    "cocotv": "Coco TV", "cntmas": "CNT Más TV",
-    "portaldigitaltv": "Portal Digital TV", "telecanal12": "Telecanal 12",
-    "televisiondeleste": "Televisión del Este", "radio67tv": "Radio 67 TV",
-    "canaldtvlatino": "Canal DTV Latino", "senaldigital": "Señal Digital TV",
-    "visionndv": "Visión NDV", "carivision": "Carivisión",
-    "canaldelsol": "Canal del Sol", "elseis": "El Seis", "14tv": "Canal 14",
-    "ahoratv": "Ahora TV", "entelevision": "En Televisión",
-    "altantotv": "Al Tanto TV", "super7": "Super 7 TV",
-    "telecontacto": "Telecontacto", "jarabacoatv": "Jarabacoa TV",
-    "microvision": "Microvisión 10", "readytelevision": "Ready TV Canal 6",
-    "vallevision": "Vallevisión", "alegretvrd": "Alegre TV",
-    "palmartv": "Palmar TV", "bonaotv": "Bonao TV", "latora": "La Tora TV",
-    "chinolatv": "Chinola TV", "lunatv": "Luna TV Canal 53",
-    "extra86": "Extra 86 TV", "romanatv": "Romana TV Canal 42", "zol": "Zol TV",
+    "adoram": "Adoram TV", "adoramtv": "Adoram TV",
+    "radioemanuel": "Radio Emanuel TV", "cocotv": "Coco TV",
+    "cntmas": "CNT Más TV", "portaldigitaltv": "Portal Digital TV",
+    "telecanal12": "Telecanal 12", "televisiondeleste": "Televisión del Este",
+    "radio67tv": "Radio 67 TV", "canaldtvlatino": "Canal DTV Latino",
+    "senaldigital": "Señal Digital TV", "visionndv": "Visión NDV",
+    "carivision": "Carivisión", "canaldelsol": "Canal del Sol",
+    "elseis": "El Seis", "14tv": "Canal 14", "ahoratv": "Ahora TV",
+    "entelevision": "En Televisión", "altantotv": "Al Tanto TV",
+    "super7": "Super 7 TV", "telecontacto": "Telecontacto",
+    "jarabacoatv": "Jarabacoa TV", "microvision": "Microvisión 10",
+    "readytelevision": "Ready TV Canal 6", "vallevision": "Vallevisión",
+    "alegretvrd": "Alegre TV", "palmartv": "Palmar TV", "bonaotv": "Bonao TV",
+    "latora": "La Tora TV", "chinolatv": "Chinola TV",
+    "lunatv": "Luna TV Canal 53", "extra86": "Extra 86 TV",
+    "romanatv": "Romana TV Canal 42", "zol": "Zol TV", "ztv": "ZTV",
     "tvo": "TVO", "vegateve": "Vega Teve", "sitvrd": "SiTV",
-    "telemedios": "Telemedios Canal 8", "telefuturo": "Telefuturo",
-    "teleimpacto": "Teleimpacto", "tvm": "TV Montaña Canal 10",
-    "boreal": "Boreal TV",
+    "telemedios": "Telemedios Canal 8", "telefuturo": "Telefuturo 23",
+    "teleimpacto": "Teleimpacto 52", "tvm": "TV Montaña Canal 10",
+    "boreal": "Boreal TV", "aleluyatv": "Aleluya TV", "ametv": "AME 47",
+    "caobatv": "Caoba TV", "cibaenatv": "Cibaeña TV", "ctt49": "CTT Canal 49",
+    "dajatv": "Daja TV Canal 48", "ecovision": "Ecovisión",
+    "eliaspinatv": "Elías Piña TV", "elreportero": "El Reportero TV",
+    "elviviente": "El Viviente TV", "guaymatetv": "Guaymate TV",
+    "hilandofino": "Hilando Fino TV", "laruta": "La Ruta TV",
+    "lvm": "La Voz de María", "makinatv": "Makina TV",
+    "miavision": "Miavisión", "micanal": "Mi Canal",
+    "miturnotv": "Mi Turno TV", "nexxotv": "Nexxo TV", "nexxo": "Nexxo TV",
+    "noticiassin": "Noticias SIN", "ondatv": "Onda TV", "rumba": "Rumba TV",
+    "siembratv": "Siembra TV", "teledominicana": "Teledominicana",
+    "telemetro": "Telemetro RD",
+    "telemicrointernacional": "Telemicro Internacional",
+    "telenovisa": "Telenovisa 43", "televidard": "Televida Canal 41",
+    "tv3": "TV3", "tvh": "TV Higüey", "tvplata": "TV Plata", "tvs": "TVS",
+    "vallenuevotv": "Valle Nuevo TV", "xtremochannel": "Xtremo Channel",
+    "visionglobaltv": "Visión Global TV",
     # Otras categorias
     "bloomberg": "Bloomberg", "cnne": "CNN en Español",
     "f24e": "France 24 Español", "rte": "RT en Español", "kanald": "Kanal D",
@@ -458,43 +450,47 @@ NOMBRES = {
     "monterrey": "Canal 6 Monterrey", "quierotv": "Quiero TV",
 }
 
-# Nombres de iptv-org/Free-TV/tvabierta -> clave del canal que ya sale antes
-# (de tvabierta o de CANALES_EXTRA), para los duplicados que ni el nombre
-# (clave_canal) ni el enlace delatan.
-ALIAS = {"cdn": "cdn37", "elseis6": "elseis", "telesistema11": "telesistema",
-         "telemundonoreste": "telemundo47",
-         "telemundonoticiasnoreste": "telemundo47"}
+ALIAS = {
+    "cdn": "cdn37", "elseis6": "elseis", "telesistema11": "telesistema",
+    "coral39": "coral", "supercanal33": "supercanal", "rtvd4": "rtvd",
+    "ame47": "ametv", "televida": "televidard", "televida41": "televidard",
+    "rnn27": "rnn", "telefuturo23": "telefuturo", "teleimpacto52": "teleimpacto",
+    "telemundonoreste": "telemundo47",
+    "telemundonoticiasnoreste": "telemundo47",
+    "telemundonoticiaspuertorico": "telemundopuertorico",
+    "noticiastelemundopuertorico": "telemundopuertorico",
+    "telemundonoticiasfl": "telemundo51",
+    "telemundonoticiasflorida": "telemundo51",
+    "telemundonoticiasca": "telemundo52",
+    "telemundonoticiascalifornia": "telemundo52",
+}
 
-# Cambios al nombre normalizado para comparar canales, en orden. Cada uno solo
-# se aplica si deja al menos 3 caracteres ("retv" no es "re"). "Canal 32" se
-# queda en "32" y no se borra: VTV Canal 32 y VTV Canal 17 son distintos.
 CAMBIOS_NOMBRE = [
     (r"^canal(?=[a-z])", ""),
     (r"canal(\d+)$", r"\1"),
     (r"(?:television|teve|tv|rd|fm)$", ""),
 ]
 
-# --- Categorias de iptv-org en espanol ---
-#
-# iptv-org da categorias en ingles y a veces varias ("Documentary;Series").
-# Cada canal va a UN grupo: el de mayor prioridad entre sus categorias y las
-# palabras clave de su nombre (asi "Historia HD", que viene como
-# Entertainment, cae en Documentales). El orden de PRIORIDAD es tambien el
-# orden de los grupos en la lista, detras de DOMINICANOS.
+# --- Categorias en espanol ---
 CATEGORIAS = {
     "documentary": "Documentales", "science": "Documentales",
-    "travel": "Documentales", "outdoor": "Documentales",
-    "kids": "Infantiles", "animation": "Infantiles",
-    "sports": "Deportes",
+    "travel": "Documentales", "outdoor": "Documentales", "documentales": "Documentales",
+    "kids": "Infantiles", "animation": "Infantiles", "infantil": "Infantiles",
+    "sports": "Deportes", "deportes": "Deportes",
     "news": "Noticias", "weather": "Noticias", "business": "Noticias",
-    "movies": "Películas", "classic": "Películas",
-    "series": "Series",
-    "music": "Música",
+    "noticias": "Noticias", "informativos": "Noticias",
+    "movies": "Películas", "classic": "Películas", "películas": "Películas",
+    "cine": "Películas",
+    "series": "Series", "crimen y misterio": "Series",
+    "music": "Música", "música": "Música",
     "religious": "Religiosos",
     "culture": "Cultura y educación", "education": "Cultura y educación",
+    "cultural": "Cultura y educación",
     "lifestyle": "Estilo de vida", "cooking": "Estilo de vida",
+    "cocina": "Estilo de vida", "estilo de vida": "Estilo de vida",
     "auto": "Estilo de vida", "shop": "Estilo de vida",
     "entertainment": "Entretenimiento", "comedy": "Entretenimiento",
+    "reality": "Entretenimiento", "entretenimiento": "Entretenimiento",
     "family": "Entretenimiento", "relax": "Entretenimiento",
     "legislative": "Institucionales",
     "general": "Generales", "public": "Generales", "undefined": "Generales",
@@ -508,37 +504,32 @@ PRIORIDAD = [
     "Entretenimiento", "Institucionales", GENERALES,
 ]
 
-# Orden en que salen los grupos en la lista.
 ORDEN_GRUPOS = [
     "Noticias", "Deportes", "Películas", "Series", "Documentales", "Infantiles",
     "Entretenimiento", "Música", "Cultura y educación", "Estilo de vida",
     "Religiosos", "Institucionales",
 ]
 
-# Palabras del nombre que delatan el tema aunque la categoria diga otra cosa.
-# Sin "MTV" ni "Hits": hoy son realities (MTV Catfish) o cine (HBO Hits).
 PALABRAS = [(g, re.compile(rx, re.I)) for g, rx in [
     ("Infantiles", r"\bkids?\b|niñ[oa]s|infantil|cartoon|\btoons?\b|dibujos"
-                   r"|\bbaby\b|\bclan\b|disney|\bnick|anime"),
+                   r"|\bbaby\b|\bclan\b|disney|\bnick|anime|boing|pocoy"),
     ("Documentales", r"discovery|nat ?geo|national geographic|\bhistory\b"
                      r"|\bhistoria\b|documental|\bdocu|animal planet|naturaleza"
                      r"|\bnature\b|\bwild\b|\bviajes?\b|\btravel\b|ciencia"
                      r"|\bscience\b|odisea|curiosity"),
     ("Deportes", r"\bsports?\b|\bdeportes?\b|f[uú]tbol|\bgol\b|\bespn|\btudn"
                  r"|\btyc\b|\bdazn\b|\bgolf\b|\btenis\b|\bnba\b|\bnfl\b|\bmlb\b"
-                 r"|\bufc\b|boxeo|\bracing\b"),
+                 r"|\bufc\b|boxeo|\bracing\b|\bbein\b|real madrid|betis|sevilla fc"),
     ("Religiosos", r"iglesia|church|cristian|\bcristo\b|\bjes[uú]s\b|cat[oó]lic"
                    r"|evang|\bdios\b|gospel|\bewtn\b|\benlace\b"
                    r"|mar[ií]a ?visi[oó]n|\besne\b|adventist|\bhope\b|3abn"
                    r"|biblia|bible|ministerio"),
     ("Noticias", r"\bnews\b|noticia|\b24 ?h\b|24 horas|\bcnn\b|telediario"
-                 r"|informativ|euronews|\bdw\b|france 24"),
+                 r"|informativ|euronews|\bdw\b|france 24|\brt\b|telesur|ntn24"),
     ("Películas", r"\bcine\b|cinema|\bmovies?\b|pel[ií]culas|\bfilms?\b|\btcm\b"),
-    ("Música", r"\bmusic|m[uú]sica|karaoke|reggaet|\bsalsa\b|bachata"),
+    ("Música", r"\bmusic|m[uú]sica|karaoke|reggaet|\bsalsa\b|bachata|hit tv"),
 ]]
 
-# Generales se parte por pais (sale del tvg-id: "Canal13.cl@SD"); si no, son
-# mas de mil canales en un solo grupo. Paises con menos canales van a "Otros".
 PAISES = {
     "do": "República Dominicana", "ar": "Argentina", "bo": "Bolivia",
     "cl": "Chile", "co": "Colombia", "cr": "Costa Rica", "cu": "Cuba",
@@ -577,14 +568,7 @@ def summary(lines):
 
 
 def leer(resp, tope=None, plazo=None):
-    """
-    Lee el cuerpo de la respuesta: entero, o con tope (bytes) y plazo
-    (segundos), lo que llegue antes, devolviendo lo leido hasta ahi.
-    El timeout de urlopen es por operacion de red, no total: un servidor que
-    no para de mandar datos (una radio Icecast, un MPEG-TS continuo) no lo
-    dispara nunca y resp.read() no vuelve. Asi se colgo el --check con
-    Cdnradio (audio/mpeg de Icecast, 11/2026) hasta el timeout del workflow.
-    """
+    """Lee la respuesta con tope de bytes y tiempo total (evita cuelgues en Icecast)."""
     if tope is None and plazo is None:
         return resp.read()
     fin = time.monotonic() + plazo if plazo else None
@@ -592,7 +576,6 @@ def leer(resp, tope=None, plazo=None):
     while tope is None or total < tope:
         if fin and time.monotonic() >= fin:
             break
-        # read1 vuelve con lo que haya; read(n) espera a juntar n bytes.
         trozo = resp.read1(64 * 1024 if tope is None else min(64 * 1024, tope - total))
         if not trozo:
             break
@@ -602,11 +585,7 @@ def leer(resp, tope=None, plazo=None):
 
 
 def http_pedir(url, timeout=30, retries=3, tope=None, plazo=None):
-    """
-    GET con User-Agent de navegador y reintentos con backoff. Devuelve
-    (cuerpo, URL final tras las redirecciones, Content-Type). tope y plazo:
-    ver leer().
-    """
+    """GET con User-Agent de navegador y reintentos con backoff."""
     last = None
     for intento in range(retries):
         if intento:
@@ -620,52 +599,54 @@ def http_pedir(url, timeout=30, retries=3, tope=None, plazo=None):
             last = "HTTP %s" % e.code
             if e.code in (401, 403, 404, 410):
                 break
-        except Exception as e:  # noqa: BLE001 - red: timeouts, DNS, TLS...
+        except Exception as e:  # noqa: BLE001
             last = str(e)
     raise RuntimeError(last or "fallo desconocido")
 
 
 def http_get(url, timeout=30, retries=3, con_url=False):
-    """http_pedir sin tope. Con con_url devuelve (cuerpo, URL final)."""
     cuerpo, final, _ = http_pedir(url, timeout, retries)
     return (cuerpo, final) if con_url else cuerpo
 
 
 # ----------------------------------------------------------------------
-# Canales
+# Normalizacion y nombres de canales
 # ----------------------------------------------------------------------
-
-
-def bonito(nombre):
-    """
-    Nombre para mostrar: el de NOMBRES si lo hay; si no, sin el "154 | " ni
-    los emojis que trae a veces la API y con la primera letra en mayuscula
-    ('colorvision' -> 'Colorvision'; respeta los que ya vienen en mayusculas).
-    """
-    nombre = (nombre or "").strip()
-    if clave_nombre(nombre) in NOMBRES:
-        return NOMBRES[clave_nombre(nombre)]
-    nombre = re.sub(r"^\d+\s*\|\s*", "", nombre)
-    nombre = "".join(ch for ch in nombre
-                     if unicodedata.category(ch)[0] in "LNPZ" or ch in "+&").strip()
-    # Sin capitalize(): pasaria "974 Qwest TV" a "974 qwest tv".
-    return nombre[:1].upper() + nombre[1:]
 
 
 def clave_nombre(nombre):
     """'Antena 7 HD', 'antena-7', 'Antena7' -> 'antena7'."""
     nombre = unicodedata.normalize("NFKD", nombre or "").encode("ascii", "ignore")
     clave = re.sub(r"[^a-z0-9]", "", nombre.decode("ascii").lower())
-    return re.sub(r"(?<=.)(?:fhd|hd|sd)$", "", clave)
+    return re.sub(r"(?<=.)(?:fhd|uhd|hd|sd)$", "", clave)
+
+
+def bonito(nombre):
+    """
+    Nombre limpio para mostrar: usa NOMBRES si existe; si no, limpia prefijos
+    numericos y emojis, y separa automaticamente sufijos pegados ('Aleluyatv' -> 'Aleluya TV').
+    """
+    nombre = (nombre or "").strip()
+    cn = clave_nombre(nombre)
+    if cn in NOMBRES:
+        return NOMBRES[cn]
+    nombre = re.sub(r"^\d+\s*\|\s*", "", nombre)
+    nombre = "".join(ch for ch in nombre
+                     if unicodedata.category(ch)[0] in "LNPZ" or ch in "+&-./").strip()
+    if not nombre:
+        return "Canal"
+    # Si viene todo pegado tipo "Aleluyatv" o "Makaoradio", separa TV / Radio.
+    if " " not in nombre:
+        m = re.match(r"^([A-Za-záéíóúñÁÉÍÓÚÑ]{3,})(tv|radio)$", nombre, re.I)
+        if m:
+            suf = "TV" if m.group(2).lower() == "tv" else "Radio"
+            base = m.group(1)
+            return base[:1].upper() + base[1:] + " " + suf
+    return nombre[:1].upper() + nombre[1:]
 
 
 def clave_canal(nombre):
-    """
-    Clave para buscar duplicados entre fuentes: sin resolucion ni etiquetas,
-    con CAMBIOS_NOMBRE ("canal" delante, "TV" detras...) y pasada por ALIAS.
-    'CV Vision TV (288p) [Geo-blocked]' y 'cvvision' -> 'cvvision';
-    'Canal Multivision' y 'multivision' -> 'multivision'.
-    """
+    """Clave normalizada para detectar duplicados entre fuentes distintas."""
     nombre = re.sub(r"\([^)]*\)|\[[^\]]*\]|^\d+\s*\|", "", nombre or "")
     clave = clave_nombre(nombre)
     for rx, por in CAMBIOS_NOMBRE:
@@ -677,21 +658,23 @@ def clave_canal(nombre):
 
 def clave_enlace(url):
     """
-    'https://Host:8081/a/b.m3u8?id=7|Referer=...' -> 'host/a/b.m3u8?id=7'.
-    Sin esquema ni puerto, pero con la query: hay servidores que reparten
-    varios canales por la misma ruta (hybrid/play.m3u8?id=..., ?network_id=).
+    Clave canonica de URL. Normaliza hls.tvabierta.net/hls/<id>.m3u8 y
+    <worker>/tva/<id>.m3u8 a la misma clave para que no se escapen duplicados
+    como Coral / Coral 39 independientemente del orden en que se aplique el puente.
     """
-    partes = urllib.parse.urlsplit((url or "").split("|", 1)[0].strip())
+    limpia = (url or "").split("|", 1)[0].strip()
+    m_tva = TVA_HLS_RX.match(limpia)
+    if m_tva:
+        return "tvabierta.net/hls/%s.m3u8" % m_tva.group(1).lower()
+    partes = urllib.parse.urlsplit(limpia)
+    m_wtva = WORKER_TVA_RX.search(partes.path or "")
+    if m_wtva:
+        return "tvabierta.net/hls/%s.m3u8" % m_wtva.group(1).lower()
     clave = ((partes.hostname or "") + partes.path).lower()
     return clave + ("?" + partes.query if partes.query else "")
 
 
 def numero_canal(c):
-    """
-    Numero del canal de la API. El "number" de tvabierta es solo la posicion
-    en su lista (Bloomberg es el 1); el numero real va en el nombre de sus
-    archivos: 004.png, hls/011.m3u8. None si no lo trae.
-    """
     for campo in ("logo", "stream"):
         m = re.search(r"/(\d{3})\.(?:png|jpe?g|m3u8)$", c.get(campo) or "")
         if m:
@@ -700,18 +683,34 @@ def numero_canal(c):
 
 
 def ordenar(canales):
-    """Primero los que tienen numero, por numero; luego el resto, por nombre."""
     return sorted(canales, key=lambda c: (c.get("number") is None,
                                           c.get("number") or 0,
                                           c["name"].lower()))
 
 
+def es_radio_rd(nombre, stream):
+    """Detecta si una entrada de RD es emisora de solo audio (ej. Cdnradio, Makaoradio)."""
+    cn = clave_nombre(nombre)
+    if cn in CLAVES_RADIO_RD:
+        return True
+    if cn.endswith("radio") and "tv" not in cn:
+        return True
+    partes = urllib.parse.urlsplit(stream or "")
+    ruta = (partes.path or "").lower()
+    if not ruta.endswith((".m3u8", ".m3u")) and "radio" in (partes.hostname or "").lower():
+        return True
+    return False
+
+
+def reparar_stream_rd(stream):
+    """Corrige errores conocidos de tipeo en streams de la API (ej. '/.m3u8' -> '/playlist.m3u8')."""
+    if stream.endswith("/.m3u8"):
+        return stream[:-6] + "/playlist.m3u8", [stream[:-6] + "/index.m3u8", stream]
+    return stream, []
+
+
 def resolver_desde_pagina(canal):
-    """
-    Cambia canal["url"] por el enlace de su pagina ("stream_rx"; si no, el
-    streamUrl de Mediatique). Si no lo encuentra, deja el fijo. Con
-    "solo_ruta" tambien lo deja si solo cambia la query.
-    """
+    """Relee el stream desde la web oficial del canal si tiene 'stream_page'."""
     try:
         html = http_get(canal["stream_page"], timeout=20, retries=2).decode("utf-8", "replace")
     except RuntimeError as e:
@@ -734,7 +733,6 @@ def resolver_desde_pagina(canal):
 
 
 def leer_tvabierta():
-    """El JSON de la API de tvabierta, o None si no responde."""
     try:
         return json.loads(http_get(TVABIERTA_API, timeout=30).decode("utf-8", "replace"))
     except (RuntimeError, ValueError) as e:
@@ -745,29 +743,24 @@ def leer_tvabierta():
 
 def cargar_canales(data, proxy=""):
     """
-    Devuelve la lista final del grupo DOMINICANOS: los canales propios mas los
-    de la categoria RD de la API (data), ordenados por numero de canal. Los
-    canales de RESPALDOS que la API no traiga se anaden con su enlace fijo.
-
-    Si la API no respondio (data None) se sigue adelante con los propios y los
-    respaldos: preferimos una lista corta a no generar nada.
+    Devuelve (canales_tv_rd, radios_rd) de la categoria RD de tvabierta mas los
+    canales propios y respaldos.
     """
-    # Un canal de la API es "nuestro" si coincide el nombre normalizado o si su
-    # enlace es uno de los nuestros (principal o alternativa): asi no sale dos
-    # veces aunque tvabierta lo renombre ("Antena7" -> "Antena 7 HD").
     propios = {clave_nombre(c["api_name"]) for c in CHANNELS if c.get("api_name")}
-    enlaces_propios = {u for c in CHANNELS
+    enlaces_propios = {clave_enlace(u) for c in CHANNELS
                        for u in [c["url"]] + c.get("alternatives", [])
                        + c.get("enlaces_api", [])}
     respaldos = {clave_nombre(c["api_name"]): c for c in RESPALDOS}
     canales = [dict(c) for c in CHANNELS]
+    radios = []
+
     for c in canales:
         if c.get("stream_page"):
             resolver_desde_pagina(c)
 
     if data is None:
         return ordenar(aplicar_tva_bridge(
-            canales + [dict(c) for c in RESPALDOS], proxy))
+            canales + [dict(c) for c in RESPALDOS], proxy)), radios
 
     importados = 0
     vistos = set()
@@ -779,44 +772,55 @@ def cargar_canales(data, proxy=""):
         if not nombre or not stream:
             continue
         clave = clave_nombre(nombre)
-        if clave in propios or stream in enlaces_propios:
-            continue  # ya lo tenemos con un enlace mejor
+        if clave in propios or clave_enlace(stream) in enlaces_propios:
+            continue
         if clave in NO_DOMINICANOS:
-            continue  # va con los demas: ver tvabierta_extra()
+            continue
 
+        stream_limpio, alts_reparadas = reparar_stream_rd(stream)
         canal = {
             "name": bonito(nombre),
             "api_name": nombre,
             "number": numero_canal(c),
-            "url": stream,
+            "url": stream_limpio,
             "logo": c.get("logo") or "",
+            "tvg_id": (c.get("tvg_id") or "").strip(),
         }
-        # Canal con respaldo: enlace y logo de la API, nombre y numero nuestros.
+        if alts_reparadas:
+            canal["alternatives"] = alts_reparadas
+
         if clave in respaldos:
             ref = respaldos[clave]
             canal["name"] = ref["name"]
             canal["number"] = ref.get("number") or canal["number"]
             canal["logo"] = canal["logo"] or ref.get("logo", "")
+            canal["tvg_id"] = canal["tvg_id"] or ref.get("tvg_id", "")
+            if ref.get("url") and clave_enlace(ref["url"]) != clave_enlace(canal["url"]):
+                canal["alternatives"] = canal.get("alternatives", []) + [ref["url"]]
             vistos.add(clave)
-        canales.append(canal)
+
+        if es_radio_rd(nombre, stream_limpio):
+            radios.append(canal)
+        else:
+            canales.append(canal)
         importados += 1
 
-    log("API tvabierta: %d canales importados de la categoria %s"
-        % (importados, TVABIERTA_CATEGORY))
+    log("API tvabierta: %d entradas importadas de %s (%d TV, %d radios)"
+        % (importados, TVABIERTA_CATEGORY, len(canales) - len(CHANNELS), len(radios)))
 
     for clave, ref in respaldos.items():
-        if clave in vistos:
-            log("  %s: enlace de la API" % ref["name"])
-        else:
-            warn("%s no esta en la API; se usa el respaldo %s"
+        if clave not in vistos:
+            warn("%s no vino activo en la API; se usa el respaldo %s"
                  % (ref["name"], ref["url"]))
             canales.append(dict(ref))
 
-    return ordenar(aplicar_tva_bridge(canales, proxy))
+    return (
+        ordenar(aplicar_tva_bridge(canales, proxy)),
+        ordenar(aplicar_tva_bridge(radios, proxy)),
+    )
 
 
 def bloque(nombre, url, grupo, logo="", tvg_id="", pais=""):
-    """Bloque M3U sin cabeceras: #EXTINF + enlace."""
     attrs = []
     if tvg_id:
         attrs.append('tvg-id="%s"' % tvg_id)
@@ -828,13 +832,19 @@ def bloque(nombre, url, grupo, logo="", tvg_id="", pais=""):
     return ["#EXTINF:-1 %s,%s" % (" ".join(attrs), nombre), url]
 
 
-def build_block(channel):
-    """Bloque M3U. Ningun canal necesita cabeceras: la entrada queda limpia."""
-    return bloque(channel["name"], channel["url"], GROUP, channel.get("logo", ""))
+def build_block(channel, group=GROUP):
+    """Bloque M3U de RD conservando tvg-id y tvg-country='DO' para EPG."""
+    return bloque(
+        channel["name"],
+        channel["url"],
+        group,
+        channel.get("logo", ""),
+        channel.get("tvg_id", ""),
+        "do",
+    )
 
 
 def cargar_extra():
-    """Copia de CANALES_EXTRA, con el enlace releido de su pagina si la tiene."""
     canales = [dict(c) for c in CANALES_EXTRA]
     for c in canales:
         if c.get("stream_page"):
@@ -843,21 +853,18 @@ def cargar_extra():
 
 
 def bloque_extra(channel):
-    """Bloque M3U de CANALES_EXTRA, con su categoria para clasificar()."""
     return bloque(channel["name"], channel["url"], channel["category"],
                   channel.get("logo", ""), channel.get("tvg_id", ""),
                   channel.get("country", ""))
 
 
 # ----------------------------------------------------------------------
-# Lista base de iptv-org
+# Parseo de listas M3U y fuentes adicionales
 # ----------------------------------------------------------------------
 
 
 def parse_blocks(text):
-    """Divide la lista en (cabecera, bloques); cada bloque empieza en #EXTINF."""
     header, blocks, current, started = [], [], [], False
-
     for line in text.splitlines():
         if line.startswith("#EXTINF"):
             if current:
@@ -868,22 +875,18 @@ def parse_blocks(text):
             header.append(line)
         else:
             current.append(line)
-
     if current:
         blocks.append(current)
-
     return header, blocks
 
 
 def normalize_id(tvg_id):
-    """'Telecentro.do@SD' -> 'telecentro.do'."""
     if not tvg_id:
         return None
     return tvg_id.split("@", 1)[0].strip().lower()
 
 
 def block_tvg_id(block):
-    """Extrae el tvg-id normalizado de un bloque."""
     extinf = block[0]
     marker = 'tvg-id="'
     i = extinf.find(marker)
@@ -897,40 +900,106 @@ def block_tvg_id(block):
 
 
 def block_url(block):
-    """Enlace del bloque: la primera linea que no es comentario."""
     return next((l.strip() for l in block[1:] if l.strip() and not l.startswith("#")), "")
 
 
 def necesita_cabeceras(block):
-    """El canal pide Referer/User-Agent (ver proxificar_bloque)."""
     return bool(re.search(r'\shttp-(?:referrer|user-agent)="[^"]+"', block[0])
                 or any(l.upper().startswith("#EXTVLCOPT:HTTP-") for l in block[1:])
                 or "|" in block_url(block))
 
 
 def con_nombre(extinf, nombre):
-    """Cambia el nombre del canal (lo que va tras la coma de los atributos)."""
     m = re.match(r'^(#EXTINF:[^\s,]*(?:\s+[\w-]+="[^"]*")*\s*,)', extinf)
     return (m.group(1) if m else extinf.rsplit(",", 1)[0] + ",") + nombre
 
 
-# ----------------------------------------------------------------------
-# Otras fuentes
-# ----------------------------------------------------------------------
+def cargar_iptvorg_paises():
+    """Descarga do.m3u y pr.m3u de iptv-org para rescatar canales sin etiqueta spa."""
+    bloques = []
+    for cc, url in IPTVORG_EXTRA_COUNTRIES:
+        try:
+            txt = http_get(url, timeout=45).decode("utf-8", "replace")
+            for b in parse_blocks(txt)[1]:
+                if 'tvg-country="' not in b[0]:
+                    b = [b[0].replace("#EXTINF:-1 ", '#EXTINF:-1 tvg-country="%s" ' % cc.upper(), 1)] + b[1:]
+                bloques.append(b)
+        except RuntimeError as e:
+            warn("no se pudo descargar iptv-org %s (%s)" % (cc, e))
+    return bloques
+
+
+def limpiar_url_tdt(url):
+    """Descarta enlaces no-HLS de TDTChannels y limpia macros SSAI con corchetes."""
+    if not url or not url.startswith(("http://", "https://")):
+        return ""
+    host = (urllib.parse.urlsplit(url).hostname or "").lower()
+    if any(h in host for h in ("youtube.com", "youtu.be", "twitch.tv", "dailymotion.com")):
+        return ""
+    if "[" in url and "]" in url:
+        url = re.sub(r"\[(?:LMT|DNT|DNS)\]", "0", url)
+        url = re.sub(r"\[[A-Z0-9_]+\]", "", url)
+    return url
+
+
+def cargar_tdtchannels():
+    """
+    Importa canales oficiales en abierto de TDTChannels (Espana e Internacional).
+    Devuelve lista de tuplas (bloque_principal, [urls_alternativas]).
+    """
+    try:
+        raw = http_get(TDTCHANNELS_JSON, timeout=60).decode("utf-8", "replace")
+        data = json.loads(raw)
+    except (RuntimeError, ValueError) as e:
+        warn("no se pudo descargar TDTChannels (%s); se sigue sin ella" % e)
+        return []
+
+    ambit_to_cat = {
+        "informativos": "News", "deportivos": "Sports", "infantiles": "Kids",
+        "musicales": "Music", "documentales": "Documentary", "cine": "Movies",
+        "eventuales": "Sports",
+    }
+    salida = []
+    for country in data.get("countries", []):
+        cname = (country.get("name") or "").lower()
+        es_espana = "spain" in cname or "espa" in cname
+        for ambit in country.get("ambits", []):
+            aname = (ambit.get("name") or "").strip().lower()
+            cat = ambit_to_cat.get(aname, "General")
+            for ch in ambit.get("channels", []):
+                opts = [
+                    limpiar_url_tdt(o.get("url", "").strip())
+                    for o in ch.get("options", [])
+                    if (o.get("format") or "").lower() == "m3u8"
+                ]
+                opts = [u for u in opts if u]
+                if not opts:
+                    continue
+                # Prioriza enlaces sin macros '[' (ej. rtvelivestream directo antes que ottera con [IP]).
+                opts.sort(key=lambda u: ("[" in u, u.startswith("http://")))
+                nombre = (ch.get("name") or "").strip()
+                if not nombre:
+                    continue
+                cc = "es" if es_espana else ""
+                epg_id = (ch.get("epg_id") or "").strip()
+                logo = (ch.get("logo") or "").strip()
+                b = bloque(nombre, opts[0], cat, logo, epg_id, cc)
+                salida.append((b, opts[1:]))
+    return salida
 
 
 def cargar_freetv():
-    """
-    Bloques de los grupos FREETV_GRUPOS de Free-TV, con la categoria al estilo
-    de iptv-org para que clasificar() los reparta igual. Sin los de YouTube
-    (Ⓨ: Smarters no los abre); Ⓖ pasa a "[Geo-blocked]" como en iptv-org.
-    """
     try:
         text = http_get(FREETV_URL, timeout=60).decode("utf-8", "replace")
     except RuntimeError as e:
         warn("no se pudo descargar Free-TV (%s); se sigue sin ella" % e)
         return []
     salida = []
+    mapa_pais = {
+        "Argentina": "ar", "Chile": "cl", "Colombia": "co", "Costa Rica": "cr",
+        "Dominican Republic": "do", "Mexico": "mx", "Paraguay": "py",
+        "Peru": "pe", "Spain": "es", "Uruguay": "uy", "Venezuela": "ve",
+    }
     for block in parse_blocks(text)[1]:
         grupo = extinf_attr(block[0], "group-title")
         if grupo not in FREETV_GRUPOS:
@@ -943,16 +1012,14 @@ def cargar_freetv():
         nombre = re.sub(r"\s+", " ", nombre).strip()
         extinf = con_grupo(con_nombre(block[0], nombre),
                            "News" if grupo.startswith("News") else "General")
+        cc = mapa_pais.get(grupo, "")
+        if cc and 'tvg-country="' not in extinf:
+            extinf = extinf.replace("#EXTINF:-1 ", '#EXTINF:-1 tvg-country="%s" ' % cc.upper(), 1)
         salida.append([extinf] + block[1:])
     return salida
 
 
 def tvabierta_extra(data):
-    """
-    Bloques de las categorias TVABIERTA_EXTRA de la API, mas los que la API
-    mete en RD sin ser dominicanos (NO_DOMINICANOS). Sin repetidos dentro de
-    la propia API (trae varios Stingray dos veces).
-    """
     if data is None:
         return []
     salida, vistos = [], set()
@@ -980,7 +1047,6 @@ def tvabierta_extra(data):
 
 
 def leer_mjh(url):
-    """JSON comprimido de i.mjh.nz (.channels.json.gz), o None si falla."""
     try:
         return json.loads(gzip.decompress(http_get(url, timeout=60)).decode("utf-8"))
     except (RuntimeError, ValueError, OSError) as e:
@@ -989,51 +1055,127 @@ def leer_mjh(url):
 
 
 def cargar_pluto(proxy):
-    """Grupo Pluto TV: regiones PLUTO_REGIONES, cada canal por /pluto/ del Worker."""
+    """
+    Devuelve (pluto_latam_us, pluto_es):
+      - pluto_latam_us: mx + ar + cl + canales en espanol de us (/pluto/<reg>/<id>.m3u8)
+      - pluto_es: canales exclusivos de Espana que no estan ya en LATAM (/pluto/es/<id>.m3u8)
+    """
     if not proxy:
         warn("sin proxy no hay Pluto TV: sus canales necesitan el Worker")
-        return []
+        return [], []
     data = leer_mjh(PLUTO_CHANNELS)
     if not data:
-        return []
-    canales = {}
-    for i, region in enumerate(PLUTO_REGIONES):
-        for cid, c in data.get("regions", {}).get(region, {}).get("channels", {}).items():
-            if re.match(r"^[0-9a-f]{24}$", cid) and cid not in canales:
-                canales[cid] = (i, c.get("chno") or 9999, c)
-    orden = sorted(canales.items(), key=lambda kv: kv[1][:2])
-    return [bloque(c["name"], "%s/pluto/%s.m3u8" % (proxy, cid), PLUTO_GROUP,
-                   c.get("logo") or "", cid)
-            for cid, (_, _, c) in orden]
+        return [], []
+
+    regiones = data.get("regions", {})
+    latam = {}
+    for i, region in enumerate(PLUTO_REGIONES_LATAM):
+        for cid, c in regiones.get(region, {}).get("channels", {}).items():
+            if re.match(r"^[0-9a-f]{24}$", cid) and cid not in latam:
+                latam[cid] = (i, c.get("chno") or 9999, region, c)
+
+    # Canales en espanol de la parrilla US que no esten ya en LATAM.
+    for cid, c in regiones.get("us", {}).get("channels", {}).items():
+        grp = (c.get("group") or "").lower()
+        if re.match(r"^[0-9a-f]{24}$", cid) and cid not in latam:
+            if any(w in grp for w in ("espanol", "español", "latino", "spanish")):
+                latam[cid] = (len(PLUTO_REGIONES_LATAM), c.get("chno") or 9999, "us", c)
+
+    orden_latam = sorted(latam.items(), key=lambda kv: kv[1][:2])
+    bloques_latam = [
+        bloque(c["name"], "%s/pluto/%s/%s.m3u8" % (proxy, reg, cid),
+               PLUTO_GROUP, c.get("logo") or "", cid)
+        for cid, (_, _, reg, c) in orden_latam
+    ]
+
+    # Canales exclusivos de Pluto TV Espana (sin repetir IDs ni nombres de LATAM).
+    nombres_latam = {clave_canal(c["name"]) for _, (_, _, _, c) in orden_latam}
+    es_unicos = []
+    es_chs = regiones.get("es", {}).get("channels", {})
+    for cid, c in sorted(es_chs.items(), key=lambda kv: kv[1].get("chno") or 9999):
+        if not re.match(r"^[0-9a-f]{24}$", cid):
+            continue
+        if cid in latam or clave_canal(c.get("name", "")) in nombres_latam:
+            continue
+        es_unicos.append(
+            bloque(c["name"], "%s/pluto/es/%s.m3u8" % (proxy, cid),
+                   PLUTO_ES_GROUP, c.get("logo") or "", cid, "es")
+        )
+
+    return bloques_latam, es_unicos
 
 
 def cargar_samsung():
-    """Grupo Samsung TV Plus (SAMSUNG_REGION), sin los canales con DRM."""
+    """
+    Grupo Samsung TV Plus:
+      1. Primero los canales del grupo 'Latino' de EE.UU. (mejor CDN desde RD/Caribe,
+         incluye WAPA+, ViX Deportes 24/7, beIN Sports XTRA n, Noticias Telemundo, AMC...).
+      2. Despues los de Espana que no esten repetidos por nombre ni lleven DRM.
+    """
     data = leer_mjh(SAMSUNG_CHANNELS)
     if not data:
         return []
     slug = data.get("slug") or "stvp-{id}"
-    canales = data.get("regions", {}).get(SAMSUNG_REGION, {}).get("channels", {})
-    orden = sorted(canales.items(), key=lambda kv: kv[1].get("chno") or 9999)
-    return [bloque(c["name"], "https://jmp2.uk/" + slug.replace("{id}", cid),
-                   SAMSUNG_GROUP, c.get("logo") or "", cid, SAMSUNG_REGION)
-            for cid, c in orden if not c.get("license_url")]
+    regiones = data.get("regions", {})
+
+    salida = []
+    vistos_nombres = set()
+
+    # 1. US Latino (sin DRM)
+    us_chs = regiones.get("us", {}).get("channels", {})
+    for cid, c in sorted(us_chs.items(), key=lambda kv: kv[1].get("chno") or 9999):
+        if c.get("license_url"):
+            continue
+        grp = (c.get("group") or "").lower()
+        if "latino" not in grp and "espa" not in grp:
+            continue
+        cn = clave_canal(c.get("name", ""))
+        vistos_nombres.add(cn)
+        salida.append(
+            bloque(c["name"], "https://jmp2.uk/" + slug.replace("{id}", cid),
+                   SAMSUNG_GROUP, c.get("logo") or "", cid, "us")
+        )
+
+    # 2. Espana (sin DRM y sin repetir los que ya entraron por US Latino)
+    es_chs = regiones.get("es", {}).get("channels", {})
+    for cid, c in sorted(es_chs.items(), key=lambda kv: kv[1].get("chno") or 9999):
+        if c.get("license_url"):
+            continue
+        cn = clave_canal(c.get("name", ""))
+        if cn in vistos_nombres:
+            continue
+        vistos_nombres.add(cn)
+        salida.append(
+            bloque(c["name"], "https://jmp2.uk/" + slug.replace("{id}", cid),
+                   SAMSUNG_GROUP, c.get("logo") or "", cid, "es")
+        )
+
+    return salida
+
+
+def cargar_rakuten():
+    """Canales FAST en espanol de Rakuten TV."""
+    try:
+        text = http_get(RAKUTEN_ES_URL, timeout=45).decode("utf-8", "replace")
+    except RuntimeError as e:
+        warn("no se pudo descargar Rakuten TV (%s); se sigue sin ella" % e)
+        return []
+    salida = []
+    for b in parse_blocks(text)[1]:
+        url = block_url(b)
+        if not url.startswith(("http://", "https://")):
+            continue
+        ext = con_grupo(b[0], RAKUTEN_GROUP)
+        salida.append([ext] + b[1:])
+    return salida
 
 
 # ----------------------------------------------------------------------
-# Duplicados
+# Control de duplicados
 # ----------------------------------------------------------------------
 
 
 class Duplicados:
-    """
-    Recuerda los canales ya puestos en la lista para no repetirlos: los de
-    DOMINICANOS (por nombre, contra los de RD, y por enlace) y los de cada
-    fuente anterior (por tvg-id, enlace o nombre + pais). Una fuente no se
-    compara consigo misma: iptv-org trae a proposito varias versiones de un
-    canal (720p, 1080p, otra senal).
-    """
-
     def __init__(self, dominicanos):
         self.dom_clave, self.dom_enlace = {}, {}
         for ch in dominicanos:
@@ -1046,7 +1188,6 @@ class Duplicados:
         self._nuevos = []
 
     def dominicano(self, block):
-        """Canal de DOMINICANOS del que el bloque es duplicado, o None."""
         enlace = clave_enlace(block_url(block))
         if enlace in self.dom_enlace:
             return self.dom_enlace[enlace]
@@ -1055,13 +1196,10 @@ class Duplicados:
         return None
 
     def repetido(self, block):
-        """Ya esta en una fuente anterior. Si no, lo apunta para las siguientes."""
         tid = block_tvg_id(block)
         enlace = clave_enlace(block_url(block))
         clave = clave_canal(extinf_nombre(block[0]))
         cc = pais(block[0])
-        # Con pais: igual nombre en ese pais o en uno sin pais (los de las
-        # categorias de tvabierta). Sin pais: igual nombre en cualquiera.
         if (tid and tid in self.ids) or enlace in self.enlaces or (clave and (
                 (cc and ((clave, cc) in self.nombres_pais or (clave, "") in self.nombres_pais))
                 or (not cc and clave in self.nombres))):
@@ -1070,7 +1208,6 @@ class Duplicados:
         return False
 
     def fin_de_fuente(self):
-        """Lo visto en la fuente que acaba pasa a contar para las siguientes."""
         for tid, enlace, clave, cc in self._nuevos:
             if tid:
                 self.ids.add(tid)
@@ -1082,23 +1219,16 @@ class Duplicados:
 
 
 # ----------------------------------------------------------------------
-# Canales con cabeceras -> Worker
-# ----------------------------------------------------------------------
-
-
-# ----------------------------------------------------------------------
-# Categorias
+# Categorias y agrupacion
 # ----------------------------------------------------------------------
 
 
 def extinf_nombre(extinf):
-    """Nombre del canal: lo que va tras la coma que cierra los atributos."""
     m = re.match(r'^#EXTINF:[^\s,]*(?:\s+[\w-]+="[^"]*")*\s*,(.*)$', extinf)
     return (m.group(1) if m else extinf.rsplit(",", 1)[-1]).strip()
 
 
 def clasificar(extinf):
-    """Grupo en espanol: el de mas prioridad entre categorias y nombre."""
     candidatos = {CATEGORIAS.get(c.strip().lower(), GENERALES)
                   for c in extinf_attr(extinf, "group-title").split(";")}
     nombre = extinf_nombre(extinf)
@@ -1107,7 +1237,6 @@ def clasificar(extinf):
 
 
 def pais(extinf):
-    """'Canal13.cl@SD' -> 'cl'; si el tvg-id no lo dice, el tvg-country."""
     m = re.search(r"\.([a-z]{2})$", normalize_id(extinf_attr(extinf, "tvg-id")) or "")
     if m:
         return m.group(1)
@@ -1125,27 +1254,34 @@ def con_grupo(extinf, grupo):
 
 def agrupar(blocks):
     """
-    Pone a cada bloque su grupo en espanol y los devuelve ordenados por grupo
-    (ORDEN_GRUPOS y luego los Generales por pais), respetando el orden
-    original dentro de cada grupo. Devuelve (bloques, {grupo: cantidad}).
+    Agrupa los bloques internacionales en espanol. Los canales .do que no estaban
+    en DOMINICANOS se separan a GROUP_RD_REGIONAL para colocarlos justo detras
+    de DOMINICANOS en vez de esconderlos a mitad de lista.
     """
+    rd_regionales = []
     clasificados = []
     por_pais = {}
+
     for block in blocks:
+        cc_orig = pais(block[0])
+        if cc_orig == "do":
+            rd_regionales.append([con_grupo(block[0], GROUP_RD_REGIONAL)] + block[1:])
+            continue
         grupo = clasificar(block[0])
-        cc = pais(block[0]) if grupo == GENERALES else ""
+        cc = cc_orig if grupo == GENERALES else ""
         if grupo == GENERALES:
             por_pais[cc] = por_pais.get(cc, 0) + 1
         clasificados.append((grupo, cc, block))
+
+    rd_regionales.sort(key=lambda b: extinf_nombre(b[0]).lower())
 
     def nombre_pais(cc):
         if cc in PAISES and por_pais.get(cc, 0) >= MIN_POR_PAIS:
             return PAISES[cc]
         return OTROS_PAISES
 
-    # RD primero, el resto por orden alfabetico, "Otros" al final.
     paises = sorted({nombre_pais(cc) for g, cc, _ in clasificados if g == GENERALES},
-                    key=lambda p: (p != PAISES["do"], p == OTROS_PAISES, p))
+                    key=lambda p: (p == OTROS_PAISES, p))
     orden = ORDEN_GRUPOS + ["%s - %s" % (GENERALES, p) for p in paises]
 
     salida = {g: [] for g in orden}
@@ -1155,7 +1291,16 @@ def agrupar(blocks):
         salida.setdefault(grupo, []).append([con_grupo(block[0], grupo)] + block[1:])
 
     bloques = [b for g in salida for b in salida[g]]
-    return bloques, {g: len(v) for g, v in salida.items() if v}
+    conteo = {}
+    if rd_regionales:
+        conteo[GROUP_RD_REGIONAL] = len(rd_regionales)
+    conteo.update({g: len(v) for g, v in salida.items() if v})
+    return rd_regionales, bloques, conteo
+
+
+# ----------------------------------------------------------------------
+# Firma de cabeceras (/h/<token>/...)
+# ----------------------------------------------------------------------
 
 
 def b64url(data):
@@ -1163,7 +1308,6 @@ def b64url(data):
 
 
 def token_cabeceras(key, origen, referer, ua):
-    """Mismo token que hdrPath() de worker.js: <payload>.<firma HMAC>."""
     campos = [origen, referer or ""] + ([ua] if ua else [])
     payload = b64url(json.dumps(campos, separators=(",", ":")).encode("utf-8"))
     firma = hmac.new(key.encode("utf-8"), payload.encode("ascii"), hashlib.sha256)
@@ -1176,12 +1320,6 @@ def extinf_attr(extinf, nombre):
 
 
 def proxificar_bloque(block, proxy, key):
-    """
-    Si el canal pide Referer/User-Agent, devuelve el bloque con la URL cambiada
-    por la del Worker y sin las cabeceras (ya las pone el Worker). Si no, o si
-    la URL no es http(s), devuelve el bloque tal cual. Mismo criterio que
-    rewriteEntry() de worker.js.
-    """
     extinf = block[0]
     referer = extinf_attr(extinf, "http-referrer")
     ua = extinf_attr(extinf, "http-user-agent")
@@ -1205,7 +1343,6 @@ def proxificar_bloque(block, proxy, key):
     if enlace is None:
         return block, False
 
-    # Sufijo estilo Kodi: https://...m3u8|Referer=...&User-Agent=...
     destino = enlace
     if "|" in enlace:
         destino, opciones = enlace.split("|", 1)
@@ -1232,19 +1369,48 @@ def proxificar_bloque(block, proxy, key):
 
 
 # ----------------------------------------------------------------------
-# Verificacion
+# Verificacion HLS mejorada (--check)
 # ----------------------------------------------------------------------
 
-
-# Topes de cada descarga del --check (ver leer()). Un segmento normal pesa
-# 0.5-3 MB; para saber que llega video basta con los primeros 10 KB.
 TOPE_PLAYLIST = 2 * 1024 * 1024
 TOPE_SEGMENTO = 8 * 1024 * 1024
-PLAZO_CHECK = 20  # segundos leyendo cada respuesta
+PLAZO_CHECK = 20
+SLATE_RX = re.compile(r"(?:^|[/_-])(regionblock|offline|slate|black)(?:[._/-]|$)", re.I)
+
+
+def parece_contenedor_media(data, cifrado=False):
+    """Comprueba que el segmento descargado sea video/audio real y no HTML de error."""
+    if cifrado:
+        return len(data) >= 10000
+    if len(data) < 10000:
+        return False
+    # MPEG-TS: byte de sincronia 0x47 cada 188 bytes.
+    if data[0] == 0x47 and (len(data) < 189 or data[188] == 0x47):
+        return True
+    # fMP4 / CMAF (ftyp, styp, moof, sidx) o audio ID3 / ADTS (0xFF 0xF1/0xF9).
+    if data[4:8] in (b"ftyp", b"styp", b"moof", b"sidx") or data[:3] == b"ID3":
+        return True
+    if data[0] == 0xFF and (data[1] & 0xF0) == 0xF0:
+        return True
+    # Si empieza por '<' es casi seguro una pagina HTML de error/bloqueo.
+    if data.lstrip()[:1] == b"<":
+        return False
+    return True
+
+
+def extraer_variante_master(master_text):
+    """Si es un Master Playlist (#EXT-X-STREAM-INF), devuelve la primera variante."""
+    lineas = [l.strip() for l in master_text.splitlines() if l.strip()]
+    for i, l in enumerate(lineas):
+        if l.startswith("#EXT-X-STREAM-INF"):
+            for sig in lineas[i + 1:]:
+                if not sig.startswith("#"):
+                    return sig
+    return None
 
 
 def check_stream(channel):
-    """master playlist -> variante -> segmento .ts. Devuelve (ok, mensaje)."""
+    """Master playlist -> media playlist -> ultimo segmento real. Devuelve (ok, mensaje)."""
     try:
         crudo, base, tipo = http_pedir(channel["url"], timeout=15, retries=2,
                                        tope=TOPE_PLAYLIST, plazo=PLAZO_CHECK)
@@ -1253,39 +1419,34 @@ def check_stream(channel):
         return False, "playlist: %s" % e
 
     if "#EXTM3U" not in master:
-        # Flujo directo, no HLS (las radios de la API de tvabierta, como
-        # Cdnradio): si llega audio o video, el enlace funciona.
         tipo = tipo.split(";")[0].strip().lower()
         if tipo.startswith(("audio/", "video/")) and "mpegurl" not in tipo:
             if len(crudo) < 10000:
-                return False, "flujo directo %s sospechosamente pequeno (%d bytes)" % (
-                    tipo, len(crudo))
+                return False, "flujo directo %s pequeno (%d bytes)" % (tipo, len(crudo))
             return True, "flujo directo %s, %.1f KB" % (tipo, len(crudo) / 1024.0)
         return False, "la respuesta no es un M3U8"
 
-    lines = [l.strip() for l in master.splitlines() if l.strip() and not l.startswith("#")]
-    if not lines:
-        return False, "playlist vacia (canal fuera del aire?)"
-
-    # Si es un master, lines[0] es una variante; si es una media playlist
-    # directa, es un segmento y vale el ultimo (ventana deslizante).
-    # Las rutas relativas van contra la URL final: tras una redireccion no es
-    # la de la lista.
-    primero = lines[0] if ".m3u8" in lines[0] else lines[-1]
-    target = urllib.parse.urljoin(base, primero)
-
-    if ".m3u8" in target:
+    variante = extraer_variante_master(master)
+    media = master
+    if variante is not None:
+        target_var = urllib.parse.urljoin(base, variante)
         try:
-            media, base, _ = http_pedir(target, timeout=15, retries=2,
-                                        tope=TOPE_PLAYLIST, plazo=PLAZO_CHECK)
-            media = media.decode("utf-8", "replace")
+            crudo_m, base, _ = http_pedir(target_var, timeout=15, retries=2,
+                                          tope=TOPE_PLAYLIST, plazo=PLAZO_CHECK)
+            media = crudo_m.decode("utf-8", "replace")
         except RuntimeError as e:
             return False, "variante: %s" % e
-        segs = [l.strip() for l in media.splitlines() if l.strip() and not l.startswith("#")]
-        if not segs:
-            return False, "sin segmentos (canal fuera del aire?)"
-        # El ULTIMO, no el primero: el mas antiguo puede haber expirado ya.
-        target = urllib.parse.urljoin(base, segs[-1])
+
+    segs = [l.strip() for l in media.splitlines() if l.strip() and not l.startswith("#")]
+    if not segs:
+        return False, "sin segmentos (canal fuera del aire?)"
+
+    ultimo = segs[-1]
+    if SLATE_RX.search(ultimo):
+        return False, "segmento de bloqueo/fuera del aire (%s)" % ultimo[:40]
+
+    cifrado = "#EXT-X-KEY" in media and "METHOD=NONE" not in media
+    target = urllib.parse.urljoin(base, ultimo)
 
     try:
         data, _, _ = http_pedir(target, timeout=25, retries=2,
@@ -1293,19 +1454,24 @@ def check_stream(channel):
     except RuntimeError as e:
         return False, "segmento: %s" % e
 
-    if len(data) < 10000:
-        return False, "segmento sospechosamente pequeno (%d bytes)" % len(data)
+    if not parece_contenedor_media(data, cifrado=cifrado):
+        return False, "segmento invalido o pequeno (%d bytes)" % len(data)
 
     return True, "%.1f KB de video" % (len(data) / 1024.0)
 
 
-def anadir_alternativa(ch, block, proxy, key):
+def enriquecer_y_alternativa(ch, block, proxy, key):
     """
-    Deja el enlace del bloque (un duplicado de otra fuente) como alternativa
-    del canal ch, si es otro enlace. Si pide cabeceras, solo con el Worker.
-    Los de Telemicro (proxy_path) no toman ninguna: las de iptv-org van al
-    mismo servidor por /h/ y live2, que falla (ver NOTAS).
+    Rescata metadatos (tvg-id y logo) de un duplicado de otra fuente para el
+    canal dominicano ch, y guarda su enlace como alternativa si aplica.
     """
+    tid = extinf_attr(block[0], "tvg-id")
+    if tid and not ch.get("tvg_id"):
+        ch["tvg_id"] = tid.split("@", 1)[0]
+    logo = extinf_attr(block[0], "tvg-logo")
+    if logo and not ch.get("logo"):
+        ch["logo"] = logo
+
     if ch.get("proxy_path") or ch.get("sin_alternativas"):
         return
     if necesita_cabeceras(block):
@@ -1313,32 +1479,23 @@ def anadir_alternativa(ch, block, proxy, key):
             return
         block, _ = proxificar_bloque(block, proxy, key)
     url = block_url(block)
+    url = tva_bridge_url(url, proxy) or url
     actuales = [ch["url"]] + ch.get("alternatives", [])
     if url and clave_enlace(url) not in {clave_enlace(u) for u in actuales}:
-        # Lista nueva: ch es una copia de CHANNELS que comparte la de alli.
         ch["alternatives"] = ch.get("alternatives", []) + [url]
 
 
 def check_with_alternatives(channel):
-    """
-    Como check_stream, pero si el enlace principal falla prueba los de
-    "alternatives" y deja en el canal el primero que funcione.
-    """
     ok, msg = check_stream(channel)
     if ok:
         return ok, msg
-    # 403 = el CDN bloquea al runner, no al canal: se publica el principal.
-    # Cualquier otro fallo (caido, 404, sin segmentos) sigue a la alternativa.
     if channel.get("ignorar_403") and "HTTP 403" in msg:
         return True, "sin verificar (%s: bloqueo a GitHub, se publica igual)" % msg
-    # Fijo a peticion del usuario: se publica este enlace aunque falle.
     if channel.get("sin_alternativas"):
         return True, "sin verificar (%s; fijo, se publica igual)" % msg
     for alt in channel.get("alternatives", []):
         ok_alt, msg_alt = check_stream({"name": channel["name"], "url": alt})
         if ok_alt:
-            # Como aviso para que salga en las anotaciones del workflow: el
-            # log del job pide login, las anotaciones se leen sin el.
             warn("%s: el enlace principal fallo (%s); se publica la alternativa %s"
                  % (channel["name"], msg, alt))
             channel["url"] = alt
@@ -1347,10 +1504,6 @@ def check_with_alternatives(channel):
 
 
 def run_checks(canales):
-    """
-    Verifica en paralelo. Con ~95 canales en serie esto tardaria varios minutos
-    y se comeria el timeout del workflow; con hilos baja a menos de un minuto.
-    """
     log("Verificando %d enlaces..." % len(canales))
     with ThreadPoolExecutor(max_workers=12) as pool:
         resultados = list(pool.map(check_with_alternatives, canales))
@@ -1368,80 +1521,123 @@ def run_checks(canales):
 
 
 # ----------------------------------------------------------------------
+# Escritura de listas y variantes
+# ----------------------------------------------------------------------
+
+
+def es_bloque_limpio(block):
+    """Filtra bloques [Geo-blocked], [Not 24/7] y HTTP sin TLS para lista_limpia.m3u."""
+    ext = block[0]
+    if "[Geo-blocked]" in ext or "[Not 24/7]" in ext:
+        return False
+    url = block_url(block)
+    if url.startswith("http://"):
+        return False
+    return True
+
+
+def escribir_m3u(ruta, bloques_lineas, epg_urls=None, proxy=""):
+    cabecera = '#EXTM3U x-tvg-url="%s"' % ",".join(epg_urls) if epg_urls else "#EXTM3U"
+    lineas = [cabecera] + bloques_lineas
+    if proxy:
+        lineas = [tva_bridge_url(line, proxy) or line for line in lineas]
+    destino = os.path.abspath(ruta)
+    carpeta = os.path.dirname(destino)
+    if carpeta:
+        os.makedirs(carpeta, exist_ok=True)
+    with open(destino, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(lineas) + "\n")
+    return destino
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Genera lista.m3u con canales de RD.")
-    ap.add_argument("-o", "--output", default=DEFAULT_OUTPUT, help="archivo de salida")
-    ap.add_argument("--check", action="store_true", help="verifica cada enlace")
+    ap = argparse.ArgumentParser(description="Genera listas M3U optimizadas con canales de RD, Latam, Espana y FAST.")
+    ap.add_argument("-o", "--output", default=DEFAULT_OUTPUT, help="archivo principal de salida (default: lista.m3u)")
+    ap.add_argument("--no-editions", action="store_true",
+                    help="escribe solo el archivo -o sin generar rd.m3u, lista_limpia.m3u ni radios_rd.m3u")
+    ap.add_argument("--check", action="store_true", help="verifica cada enlace de RD y canales propios")
     ap.add_argument("--drop-broken", action="store_true",
                     help="con --check, omite de la lista los que fallen")
     ap.add_argument("--strict", action="store_true",
                     help="con --check, sale con codigo 2 si algo falla")
-    ap.add_argument("--proxy", default=PROXY_BASE, help="base del proxy (o env PROXY_BASE)")
+    ap.add_argument("--proxy", default=PROXY_BASE, help="base del Worker (o env PROXY_BASE)")
     ap.add_argument("--no-base", action="store_true",
-                    help="genera solo el grupo DOMINICANOS, sin iptv-org")
+                    help="genera solo los canales de RD, sin fuentes internacionales")
     args = ap.parse_args()
 
-    proxy = (args.proxy or "").rstrip("/")
+    proxy = effective_proxy(args.proxy, CLIENT_KEY)
     if proxy:
         n = sum(1 for ch in CHANNELS + CANALES_EXTRA if ch.get("proxy_path"))
         for ch in CHANNELS + CANALES_EXTRA:
             if ch.get("proxy_path"):
                 ch["url"] = proxy + ch["proxy_path"]
-        log("Usando proxy para %d canal(es): %s" % (n, proxy))
+        log("Usando Worker para %d canal(es) directos + puentes: %s" % (n, proxy))
     else:
-        warn("sin proxy: los canales de Telemicro (y los de tvabierta por /tva/) "
-             "no funcionaran en Smarters")
+        warn("sin proxy: Telemicro, Pluto TV y los canales de tvabierta (/tva/) no funcionaran en Smarters")
 
     data = leer_tvabierta()
-    canales = cargar_canales(data, proxy)
+    canales, radios_rd = cargar_canales(data, proxy)
 
     key = PROXY_KEY
     if key and not proxy:
         warn("hay PROXY_KEY pero no proxy: los canales con Referer van sin Worker")
         key = ""
     elif not key:
-        warn("sin PROXY_KEY: los canales de iptv-org que piden Referer/User-Agent "
-             "se publican sin Worker y no funcionaran en Smarters")
+        warn("sin PROXY_KEY: los canales que piden Referer/User-Agent se publican sin Worker")
 
-    # Antes de verificar: los duplicados de DOMINICANOS dejan su enlace como
-    # alternativa y el --check puede usarlo.
-    base, pluto, samsung, fuentes = [], [], [], []
+    rd_regionales, base = [], []
+    pluto_latam, pluto_es, samsung, rakuten = [], [], [], []
+    fuentes = []
     proxificados = 0
     grupos = {}
     filas, fallos = [], 0
-    if not args.no_base:
-        log("Descargando lista base de iptv-org (espanol)...")
-        try:
-            text = http_get(SOURCE_URL, timeout=60).decode("utf-8", "replace")
-        except RuntimeError as e:
-            error("no se pudo descargar la lista base: %s" % e)
-            return 1
-        pluto = cargar_pluto(proxy)
+    extras_bloques = []
 
-        # Se verifican ya: el bloque sale con el enlace que quede (principal
-        # o alternativa) y entra en la lista de duplicados con ese.
+    if not args.no_base:
+        log("Descargando listas base de iptv-org (espanol + paises do/pr)...")
+        try:
+            text_spa = http_get(SOURCE_URL, timeout=60).decode("utf-8", "replace")
+        except RuntimeError as e:
+            error("no se pudo descargar la lista base de iptv-org: %s" % e)
+            return 1
+
+        iptv_paises = cargar_iptvorg_paises()
+        pluto_latam, pluto_es = cargar_pluto(proxy)
+
         extras = cargar_extra()
         if args.check and extras:
-            ok, filas, fallos = run_checks(extras)
+            ok_ex, filas, fallos = run_checks(extras)
             if args.drop_broken:
-                extras = ok
+                extras = ok_ex
+        extras_bloques = [bloque_extra(c) for c in extras]
 
-        dup = Duplicados(canales)
-        for nombre, blocks in [("Extra", [bloque_extra(c) for c in extras]),
-                               ("iptv-org", parse_blocks(text)[1]),
-                               ("Free-TV", cargar_freetv()),
-                               ("tvabierta", tvabierta_extra(data))]:
+        tdt_items = cargar_tdtchannels()
+        tdt_bloques = [b for b, _ in tdt_items]
+
+        dup = Duplicados(canales + radios_rd)
+        fuentes_crudas = [
+            ("Extra", extras_bloques),
+            ("iptv-org (spa)", parse_blocks(text_spa)[1]),
+            ("iptv-org (do/pr)", iptv_paises),
+            ("TDTChannels", tdt_bloques),
+            ("Free-TV", cargar_freetv()),
+            ("tvabierta (extra)", tvabierta_extra(data)),
+        ]
+
+        for nombre, blocks in fuentes_crudas:
             n = {"total": len(blocks), "nuevos": 0, "rd": 0, "repetidos": 0, "pluto": 0}
             for block in blocks:
-                if pluto and "jmp2.uk/plu-" in block_url(block):
-                    n["pluto"] += 1  # rotos; van en el grupo Pluto TV
+                u_blk = block_url(block)
+                if (pluto_latam or pluto_es) and "jmp2.uk/plu-" in u_blk:
+                    n["pluto"] += 1
+                    continue
+                if "jmp2.uk/stvp-" in u_blk:
+                    # Samsung TV Plus se carga limpio al final con mejor orden (US Latino + ES)
                     continue
                 ch = dup.dominicano(block)
                 if ch:
                     n["rd"] += 1
-                    anadir_alternativa(ch, block, proxy, key)
+                    enriquecer_y_alternativa(ch, block, proxy, key)
                     continue
                 if dup.repetido(block):
                     n["repetidos"] += 1
@@ -1453,71 +1649,126 @@ def main():
                 n["nuevos"] += 1
             dup.fin_de_fuente()
             fuentes.append((nombre, n))
-            log("%s: %d canales, %d nuevos, %d ya en %s, %d repetidos%s"
+            log("%s: %d entradas -> %d nuevos, %d ya en %s, %d repetidos%s"
                 % (nombre, n["total"], n["nuevos"], n["rd"], GROUP, n["repetidos"],
-                   ", %d de Pluto quitados" % n["pluto"] if n["pluto"] else ""))
-        samsung = [b for b in cargar_samsung() if not dup.repetido(b)]
+                   ", %d Pluto omitidos" % n["pluto"] if n["pluto"] else ""))
 
-        base, grupos = agrupar(base)
-        for grupo, lista in ((PLUTO_GROUP, pluto), (SAMSUNG_GROUP, samsung)):
+        samsung = [b for b in cargar_samsung() if not dup.repetido(b)]
+        dup.fin_de_fuente()
+        rakuten = [b for b in cargar_rakuten() if not dup.repetido(b)]
+        dup.fin_de_fuente()
+
+        rd_regionales, base, grupos = agrupar(base)
+        for grupo, lista in (
+            (PLUTO_GROUP, pluto_latam),
+            (PLUTO_ES_GROUP, pluto_es),
+            (SAMSUNG_GROUP, samsung),
+            (RAKUTEN_GROUP, rakuten),
+        ):
             if lista:
                 grupos[grupo] = len(lista)
-        log("Con cabeceras pasados por el Worker: %d" % proxificados)
+
+        log("Con cabeceras firmadas por el Worker (/h/): %d" % proxificados)
         for grupo, cuantos in grupos.items():
             log("  %5d  %s" % (cuantos, grupo))
 
     if args.check:
-        ok, filas_rd, fallos_rd = run_checks(canales)
+        ok_rd, filas_rd, fallos_rd = run_checks(canales)
         filas, fallos = filas_rd + filas, fallos_rd + fallos
         if args.drop_broken:
-            canales = ok
+            canales = ok_rd
 
-    if pluto or samsung:
-        out_lines = ['#EXTM3U x-tvg-url="%s"' % ",".join(EPG_URLS)]
-    else:
-        out_lines = ["#EXTM3U"]
-    for ch in canales:
-        out_lines.extend(build_block(ch))
-    for block in base + pluto + samsung:
-        out_lines.extend(block)
+    bloques_dom = [build_block(ch, GROUP) for ch in canales]
+    bloques_rad = [build_block(ch, GROUP_RADIOS_RD) for ch in radios_rd]
+    bloques_fast = pluto_latam + pluto_es + samsung + rakuten
 
-    # Ultimo barrido: cualquier enlace de hls.tvabierta.net que haya llegado de
-    # iptv-org, Free-TV o tvabierta_extra (grupos de fuera de RD) tambien por el
-    # Worker; si no, da 401 en el reproductor (ver aplicar_tva_bridge).
-    if proxy:
-        out_lines = [tva_bridge_url(line, proxy) or line for line in out_lines]
+    todos_bloques = bloques_dom + rd_regionales + bloques_rad + base + bloques_fast
+    lineas_completas = [l for b in todos_bloques for l in b]
+
+    epg_principal = EPG_URLS if not args.no_base else EPG_RD_ONLY
 
     try:
-        destino = os.path.abspath(args.output)
-        carpeta = os.path.dirname(destino)
-        if carpeta:
-            os.makedirs(carpeta, exist_ok=True)
-        with open(destino, "w", encoding="utf-8", newline="\n") as f:
-            f.write("\n".join(out_lines) + "\n")
+        destino = escribir_m3u(args.output, lineas_completas, epg_principal, proxy)
+        ediciones_generadas = [(os.path.basename(destino), len(todos_bloques))]
+
+        if not args.no_editions and not args.no_base:
+            base_dir = os.path.dirname(destino)
+
+            # 1. lista_limpia.m3u: conserva DOMINICANOS y Radios RD integros, limpia el resto
+            bloques_limpios = (
+                bloques_dom
+                + [b for b in rd_regionales if es_bloque_limpio(b)]
+                + bloques_rad
+                + [b for b in base if es_bloque_limpio(b)]
+                + [b for b in bloques_fast if es_bloque_limpio(b)]
+            )
+            ruta_limpia = os.path.join(base_dir, CLEAN_OUTPUT)
+            escribir_m3u(ruta_limpia, [l for b in bloques_limpios for l in b], epg_principal, proxy)
+            ediciones_generadas.append((CLEAN_OUTPUT, len(bloques_limpios)))
+
+            # 2. rd.m3u: edicion rapida dominicana + Telemundo NY/PR/Miami/LA
+            extras_rd = [[con_grupo(b[0], "Hispanos EE.UU. / PR")] + b[1:] for b in extras_bloques]
+            bloques_solo_rd = bloques_dom + rd_regionales + extras_rd + bloques_rad
+            ruta_rd = os.path.join(base_dir, RD_OUTPUT)
+            escribir_m3u(ruta_rd, [l for b in bloques_solo_rd for l in b], EPG_RD_ONLY, proxy)
+            ediciones_generadas.append((RD_OUTPUT, len(bloques_solo_rd)))
+
+            # 3. radios_rd.m3u: solo emisoras dominicanas
+            ruta_radios = os.path.join(base_dir, RADIOS_OUTPUT)
+            escribir_m3u(ruta_radios, [l for b in bloques_rad for l in b], None, proxy)
+            ediciones_generadas.append((RADIOS_OUTPUT, len(bloques_rad)))
     except OSError as e:
-        error("no se pudo escribir %s: %s" % (args.output, e))
+        error("no se pudo escribir las listas: %s" % e)
         return 1
 
-    total = len(canales) + len(base) + len(pluto) + len(samsung)
-    log("Grupo %s: %d canales" % (GROUP, len(canales)))
-    log("Total en la lista: %d" % total)
-    log("Lista generada: %s" % destino)
+    con_tvgid_rd = sum(1 for ch in canales if ch.get("tvg_id"))
+    log("Grupo %s: %d canales (%d con tvg-id para EPG)" % (GROUP, len(canales), con_tvgid_rd))
+    if rd_regionales:
+        log("Grupo %s: %d canales" % (GROUP_RD_REGIONAL, len(rd_regionales)))
+    if radios_rd:
+        log("Grupo %s: %d emisoras" % (GROUP_RADIOS_RD, len(radios_rd)))
+    for arch, cant in ediciones_generadas:
+        log("Generada %-18s -> %d canales" % (arch, cant))
 
-    resumen = ["## Lista IPTV", "",
-               "- Grupo `%s`: **%d** canales" % (GROUP, len(canales))]
-    resumen += ["- %s: **%d** nuevos de %d (%d ya en %s, %d repetidos%s)"
-                % (nombre, n["nuevos"], n["total"], n["rd"], GROUP, n["repetidos"],
-                   ", %d de Pluto quitados" % n["pluto"] if n["pluto"] else "")
-                for nombre, n in fuentes]
-    resumen += ["- %s: **%d**" % (PLUTO_GROUP, len(pluto)),
-                "- %s: **%d**" % (SAMSUNG_GROUP, len(samsung)),
-                "- Con Referer/User-Agent por el Worker: **%d**" % proxificados,
-                "- Total: **%d**" % total]
+    resumen = [
+        "## Resumen de Listas IPTV",
+        "",
+        "| Archivo | Canales | Uso recomendado |",
+        "| --- | --- | --- |",
+    ]
+    descripciones = {
+        os.path.basename(destino): "Lista completa (RD + Latam + España + FAST)",
+        CLEAN_OUTPUT: "Sin `[Geo-blocked]`, `[Not 24/7]` ni `http://` inseguros externos",
+        RD_OUTPUT: "Carga rápida: solo RD (Nacionales + Regionales + Radios) y Telemundo NY/PR/FL/CA",
+        RADIOS_OUTPUT: "Solo emisoras dominicanas",
+    }
+    for arch, cant in ediciones_generadas:
+        resumen.append("| `%s` | **%d** | %s |" % (arch, cant, descripciones.get(arch, "")))
+
+    resumen += [
+        "",
+        "### Detalle de fuentes",
+        "- `%s`: **%d** canales (**%d** con `tvg-id`)" % (GROUP, len(canales), con_tvgid_rd),
+        "- `%s`: **%d** canales" % (GROUP_RD_REGIONAL, len(rd_regionales)),
+        "- `%s`: **%d** emisoras" % (GROUP_RADIOS_RD, len(radios_rd)),
+    ]
+    resumen += [
+        "- %s: **%d** nuevos de %d (%d enriquecieron RD, %d repetidos%s)"
+        % (nombre, n["nuevos"], n["total"], n["rd"], n["repetidos"],
+           ", %d Pluto omitidos" % n["pluto"] if n["pluto"] else "")
+        for nombre, n in fuentes
+    ]
+    resumen += [
+        "- %s: **%d** | %s: **%d** | %s: **%d** | %s: **%d**"
+        % (PLUTO_GROUP, len(pluto_latam), PLUTO_ES_GROUP, len(pluto_es),
+           SAMSUNG_GROUP, len(samsung), RAKUTEN_GROUP, len(rakuten)),
+        "- Con `Referer`/`User-Agent` firmados por el Worker (`/h/`): **%d**" % proxificados,
+    ]
     if grupos:
         resumen += ["", "### Grupos", "", "| Grupo | Canales |", "| --- | --- |"] + \
                    ["| %s | %d |" % (g, n) for g, n in grupos.items()]
     if filas:
-        resumen += ["", "### Verificacion de los canales propios", "",
+        resumen += ["", "### Verificación (`--check`)", "",
                     "| Estado | Canal | Detalle |", "| --- | --- | --- |"] + filas
     summary(resumen)
 
@@ -1529,4 +1780,3 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
-  

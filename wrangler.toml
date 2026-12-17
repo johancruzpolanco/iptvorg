@@ -1,0 +1,7 @@
+name = "tc13"
+main = "worker.js"
+compatibility_date = "2026-08-02"
+keep_vars = true
+
+# keep_vars = true conserva intactas las variables/secretos definidas en el
+# panel de Cloudflare (como PROXY_KEY y, si la agregas, CLIENT_KEY) al desplegar.

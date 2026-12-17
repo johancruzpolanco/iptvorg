@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+*.bak
+*~
+.env
+.wrangler/
+node_modules/
+preview_local/
