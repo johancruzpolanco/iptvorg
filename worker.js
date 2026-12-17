@@ -52,6 +52,12 @@ const USER_AGENT =
 
 const ALLOWED_LIVE_PATH = /^\/live\/[A-Za-z0-9_-]+\/[A-Za-z0-9_.-]+$/;
 
+// --- Univision O&O (WXTV 41 Nueva York, etc. via nodo US del Worker) ---
+const UNIVISION_ORIGIN = "https://streaming-live-fcdn.api.prd.univisionnow.com";
+const UNIVISION_REFERER = "https://www.univisionnow.com/";
+const UNIVISION_ROUTE =
+  /^\/univision\/((?:wxtv|unieast|uniwest|kmex|kftr|kuvn|wfut|wltv|wgbo)\/[A-Za-z0-9_=,+%./-]+)$/;
+
 // --- Canales con cabeceras (/h/<payload>.<firma>/<ruta>) ---
 const HDR_ROUTE = /^\/h\/([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)(\/.*)$/;
 const HDR_SIG_BYTES = 16;
@@ -172,6 +178,7 @@ export default {
           "  Radios RD:      " + baseSelf + "/radios_rd.m3u\n\n" +
           "Puentes y rutas:\n" +
           "  Telemicro:      " + baseSelf + "/live/telecentrocast_1080p/playlist.m3u8\n" +
+          "  Univision 41:   " + baseSelf + "/univision/wxtv/wxtv.isml/hls/wxtv.m3u8\n" +
           "  tvabierta:      " + baseSelf + "/tva/011.m3u8  (estado: " + baseSelf + "/tva/estado)\n" +
           "  Pluto TV:       " + baseSelf + "/pluto/mx/<id>.m3u8\n" +
           "  Cabeceras /h/:  " +
@@ -236,6 +243,11 @@ export default {
       } catch (err) {
         return new Response("tvabierta: " + err.message, { status: 502, headers: CORS });
       }
+    }
+
+    const uni = pathname.match(UNIVISION_ROUTE);
+    if (uni) {
+      return univision(request, url, uni[1], baseSelf);
     }
 
     if (!ALLOWED_LIVE_PATH.test(pathname)) {
@@ -339,6 +351,51 @@ async function telemicro(request, url, baseSelf) {
   }
   const text = await upstream.text();
   return playlistResponse(text.split(ORIGIN + "/").join(baseSelf + "/"));
+}
+
+async function univision(request, url, subPath, baseSelf) {
+  const target = UNIVISION_ORIGIN + "/" + subPath + url.search;
+  let upstream;
+  try {
+    upstream = await fetchUpstream(request, target, {
+      Referer: UNIVISION_REFERER,
+      Origin: "https://www.univisionnow.com",
+    });
+  } catch (err) {
+    return new Response("Error contactando Univision: " + err, {
+      status: 502,
+      headers: CORS,
+    });
+  }
+  const finalBase = upstream.url || target;
+  const ctype = (upstream.headers.get("Content-Type") || "").toLowerCase();
+  const isM3U8 = /mpegurl/.test(ctype) || /\.m3u8$/i.test(new URL(finalBase).pathname);
+  if (request.method === "HEAD" || !upstream.ok || !isM3U8) {
+    return passThrough(upstream, target);
+  }
+  const wrap = (u) => {
+    try {
+      const abs = new URL(u, finalBase);
+      if (abs.origin === UNIVISION_ORIGIN) {
+        return baseSelf + "/univision" + abs.pathname + abs.search;
+      }
+      return abs.href;
+    } catch (_) {
+      return u;
+    }
+  };
+  const body = (await upstream.text())
+    .split(/\r?\n/)
+    .map((line) => {
+      const t = line.trim();
+      if (!t) return line;
+      if (t.startsWith("#")) {
+        return line.replace(/URI="([^"]+)"/g, (_, u) => 'URI="' + wrap(u) + '"');
+      }
+      return wrap(t);
+    })
+    .join("\n");
+  return playlistResponse(body);
 }
 
 function fetchUpstream(request, target, extraHeaders) {

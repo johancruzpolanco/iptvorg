@@ -136,6 +136,8 @@ CLIENT_KEY = os.environ.get("CLIENT_KEY", "").strip()
 
 TVA_HLS_RX = re.compile(r"^https://hls\.tvabierta\.net/hls/([A-Za-z0-9_-]+)\.m3u8$")
 WORKER_TVA_RX = re.compile(r"/tva/([A-Za-z0-9_-]+)\.m3u8$")
+UNIVISION_CDN_RX = re.compile(r"^https://streaming-live-fcdn\.api\.prd\.univisionnow\.com/(.+)$")
+WORKER_UNI_RX = re.compile(r"/univision/(.+)$")
 
 HDR_SIG_BYTES = 16
 
@@ -265,8 +267,32 @@ CHANNELS = [
 STREAM_URL_RX = re.compile(r'"streamUrl":"(https?:[^"]+?\.m3u8[^"]*)"')
 M3U8_URL_RX = re.compile(r'm3u8_url&quot;:&quot;(https?:[^\s"<>]+?\.m3u8[^\s"<>]*?)&quot;')
 
-# Canales propios fuera de RD (senales oficiales 1080p de Telemundo NY, PR, Miami y LA).
+# Canales propios fuera de RD (senales oficiales 1080p de Univision 41 NY y Telemundo NY, PR, Miami y LA).
 CANALES_EXTRA = [
+    {
+        "name": "Univision 41 (New York)",
+        "category": "News",
+        "country": "us",
+        "tvg_id": "Univision.us@East",
+        "url": "https://streaming-live-fcdn.api.prd.univisionnow.com/wxtv/wxtv.isml/hls/wxtv.m3u8",
+        "proxy_path": "/univision/wxtv/wxtv.isml/hls/wxtv.m3u8",
+        "alternatives": [
+            "https://hls.tvabierta.net/hls/univision.m3u8",
+        ],
+        "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/Logo_Univision_2019.svg/960px-Logo_Univision_2019.svg.png",
+    },
+    {
+        "name": "Univision 34 (Los Ángeles)",
+        "category": "General",
+        "country": "us",
+        "tvg_id": "Univision.us@KMEXDT",
+        "url": "https://streaming-live-fcdn.api.prd.univisionnow.com/kmex/kmex.isml/hls/kmex.m3u8",
+        "proxy_path": "/univision/kmex/kmex.isml/hls/kmex.m3u8",
+        "alternatives": [
+            "https://hls.tvabierta.net/hls/univision.m3u8",
+        ],
+        "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/Logo_Univision_2019.svg/960px-Logo_Univision_2019.svg.png",
+    },
     {
         "name": "Telemundo 47 (New York)",
         "category": "News",
@@ -463,6 +489,9 @@ ALIAS = {
     "telemundonoticiasflorida": "telemundo51",
     "telemundonoticiasca": "telemundo52",
     "telemundonoticiascalifornia": "telemundo52",
+    "unimaswxtvdt": "univision41",
+    "wxtv": "univision41",
+    "univisionkmexdt": "univision34",
 }
 
 CAMBIOS_NOMBRE = [
@@ -670,6 +699,12 @@ def clave_enlace(url):
     m_wtva = WORKER_TVA_RX.search(partes.path or "")
     if m_wtva:
         return "tvabierta.net/hls/%s.m3u8" % m_wtva.group(1).lower()
+    m_uni = UNIVISION_CDN_RX.match(limpia)
+    if m_uni:
+        return "univisionnow.com/%s" % m_uni.group(1).lower()
+    m_wuni = WORKER_UNI_RX.search(partes.path or "")
+    if m_wuni:
+        return "univisionnow.com/%s" % m_wuni.group(1).lower()
     clave = ((partes.hostname or "") + partes.path).lower()
     return clave + ("?" + partes.query if partes.query else "")
 
