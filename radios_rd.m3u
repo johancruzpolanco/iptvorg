@@ -1,0 +1,5 @@
+#EXTM3U
+#EXTINF:-1 tvg-id="MakaoTV.do" tvg-logo="https://tvabierta.net/026.png" tvg-country="DO" group-title="Radios RD",Makao Radio
+https://live.obslivestream.com/makaomux/index.m3u8
+#EXTINF:-1 tvg-logo="https://tvabierta.net/cdnradio.png" tvg-country="DO" group-title="Radios RD",CDN Radio
+https://play.cdnradio.com.do/cdnlive
