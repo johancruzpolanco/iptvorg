@@ -10,11 +10,11 @@ https://tc13.johanecruzpolanco.workers.dev/live/telemicrocast_1080p/playlist.m3u
 #EXTINF:-1 tvg-id="Antena7.do" tvg-logo="https://tvabierta.net/007.png" tvg-country="DO" group-title="DOMINICANOS",Antena 7
 https://ddycmnicl95kp.cloudfront.net/live/1odfmwd056bc/master.m3u8
 #EXTINF:-1 tvg-id="ColorVision.do" tvg-logo="https://tvabierta.net/009.png" tvg-country="DO" group-title="DOMINICANOS",Color Visión
-https://tc13.johanecruzpolanco.workers.dev/tva/009.m3u8
+https://tc13.johanecruzpolanco.workers.dev/dm/colorvision.m3u8
 #EXTINF:-1 tvg-id="Teleantillas.do" tvg-logo="https://tvabierta.net/010.png" tvg-country="DO" group-title="DOMINICANOS",Teleantillas
-https://tc13.johanecruzpolanco.workers.dev/tva/010.m3u8
+https://tc13.johanecruzpolanco.workers.dev/dm/teleantillas.m3u8
 #EXTINF:-1 tvg-id="Telesistema11.do" tvg-logo="https://tvabierta.net/011.png" tvg-country="DO" group-title="DOMINICANOS",Telesistema 11
-https://tc13.johanecruzpolanco.workers.dev/tva/011.m3u8
+https://tc13.johanecruzpolanco.workers.dev/dm/telesistema.m3u8
 #EXTINF:-1 tvg-id="Telecentro.do" tvg-logo="https://i.imgur.com/F17zNXh.png" tvg-country="DO" group-title="DOMINICANOS",Telecentro 13
 https://tc13.johanecruzpolanco.workers.dev/live/telecentrocast_1080p/playlist.m3u8
 #EXTINF:-1 tvg-id="CanalCatorce.do" tvg-logo="https://tvabierta.net/014.png" tvg-country="DO" group-title="DOMINICANOS",Canal 14
