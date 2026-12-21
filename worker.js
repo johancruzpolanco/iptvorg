@@ -94,6 +94,7 @@ const TVA_SECURE_HOSTS = new Set([
 const TVA_SESSION_TTL_MS = 4 * 60 * 1000;
 const TVA_MODE_TTL_MS = 10 * 60 * 1000;
 const TVA_ROUTE = /^\/tva\/([A-Za-z0-9_-]+)\.m3u8$/;
+const DM_ROUTE = /^\/dm\/([a-z0-9_-]+)(?:\/(v\d+))?\.m3u8$/;
 const TVA_CANAL_PATH_RX = /^\/video\/canales\/([A-Za-z0-9_-]+)\//;
 
 // IPs bloqueadas por abuso de cuota y bloqueo de bots VLC fuera de RD.
@@ -139,6 +140,8 @@ export default {
     const rawUrl = new URL(request.url);
     const key = (env && env.PROXY_KEY) || "";
     const clientKey = ((env && env.CLIENT_KEY) || "").trim();
+    const dmBridge = ((env && env.DM_BRIDGE_URL) || "").trim().replace(/\/+$/, "");
+    const dmBridgeKey = ((env && env.DM_BRIDGE_KEY) || "").trim();
 
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: CORS });
@@ -180,6 +183,8 @@ export default {
           "  Telemicro:      " + baseSelf + "/live/telecentrocast_1080p/playlist.m3u8\n" +
           "  Univision 41:   " + baseSelf + "/univision/wxtv/wxtv.isml/hls/wxtv.m3u8\n" +
           "  tvabierta:      " + baseSelf + "/tva/011.m3u8  (estado: " + baseSelf + "/tva/estado)\n" +
+          "  Dailymotion:    " + baseSelf + "/dm/colorvision.m3u8  (diag: " + baseSelf + "/dm/diag) -> " +
+          (dmBridge ? "ACTIVO" : "INACTIVO (falta DM_BRIDGE_URL)") + "\n" +
           "  Pluto TV:       " + baseSelf + "/pluto/mx/<id>.m3u8\n" +
           "  Cabeceras /h/:  " +
           (key ? "ACTIVO (PROXY_KEY configurada)" : "INACTIVO (falta secreto PROXY_KEY)") + "\n" +
@@ -197,6 +202,9 @@ export default {
 
     // Compatibilidad hacia atras con enlaces antiguos de /teleantillas/playlist.m3u8.
     if (pathname === "/teleantillas/playlist.m3u8") {
+      if (dmBridge) {
+        return dmBridgeProxy(request, "/dm/teleantillas.m3u8", dmBridge, dmBridgeKey, baseSelf);
+      }
       try {
         return await tvaChannel("010", request, baseSelf);
       } catch (err) {
@@ -204,10 +212,23 @@ export default {
       }
     }
     if (pathname === "/teleantillas/estado") {
+      if (dmBridge) {
+        return dmBridgeProxy(request, "/estado", dmBridge, dmBridgeKey, baseSelf);
+      }
       return new Response(
-        "Teleantillas usa el puente /tva/010.m3u8 (Dailymotion bloquea ASN Cloudflare).\n",
+        "Teleantillas usa /dm/teleantillas.m3u8 (configura DM_BRIDGE_URL en el Worker).\n",
         { status: 200, headers: { "Content-Type": "text/plain; charset=utf-8", ...CORS } }
       );
+    }
+
+    if (pathname === "/dm/estado" || pathname === "/dm/diag") {
+      const targetPath = pathname === "/dm/diag" ? "/diag" : "/estado";
+      return dmBridgeProxy(request, targetPath, dmBridge, dmBridgeKey, baseSelf);
+    }
+
+    const dm = pathname.match(DM_ROUTE);
+    if (dm) {
+      return dmBridgeProxy(request, pathname, dmBridge, dmBridgeKey, baseSelf);
     }
 
     const hdr = pathname.match(HDR_ROUTE);
@@ -1006,4 +1027,62 @@ async function tvaStatus() {
       ...CORS,
     },
   });
+}
+
+// ---------------------------------------------------------------------------
+// Micro-puente externo de Dailymotion (Color Vision, Teleantillas, Telesistema)
+// ---------------------------------------------------------------------------
+
+async function dmBridgeProxy(request, path, bridgeBase, bridgeKey, baseSelf) {
+  if (!bridgeBase) {
+    return new Response(
+      "Falta configurar la variable DM_BRIDGE_URL en el Worker (ej. https://iptvorg-dm-bridge.onrender.com)\n",
+      { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8", ...CORS } }
+    );
+  }
+  const headers = new Headers({ "User-Agent": USER_AGENT, Accept: "*/*" });
+  if (bridgeKey) headers.set("X-Bridge-Key", bridgeKey);
+
+  let upstream;
+  try {
+    upstream = await fetch(bridgeBase + path, {
+      method: (request && request.method) || "GET",
+      headers,
+      redirect: "follow",
+    });
+  } catch (err) {
+    return new Response("Error contactando DM_BRIDGE_URL: " + err, {
+      status: 502,
+      headers: CORS,
+    });
+  }
+
+  const ctype = upstream.headers.get("Content-Type") || "text/plain; charset=utf-8";
+  if ((request && request.method === "HEAD") || !upstream.ok || !/mpegurl/i.test(ctype)) {
+    return new Response(request && request.method === "HEAD" ? null : upstream.body, {
+      status: upstream.status,
+      headers: {
+        "Content-Type": ctype,
+        "Cache-Control": "no-cache, no-store",
+        ...CORS,
+      },
+    });
+  }
+
+  let body = await upstream.text();
+  // En el master (/dm/<slug>.m3u8), convierte rutas relativas /dm/... en URLs absolutas del Worker.
+  if (/^\/dm\/[a-z0-9_-]+\.m3u8$/.test(path)) {
+    body = body
+      .split(/\r?\n/)
+      .map((line) => {
+        const t = line.trim();
+        if (t.startsWith("/dm/")) return baseSelf + t;
+        if (t.startsWith("#") && line.includes('URI="/dm/')) {
+          return line.replace(/URI="(\/dm\/[^"]+)"/g, (_, p) => 'URI="' + baseSelf + p + '"');
+        }
+        return line;
+      })
+      .join("\n");
+  }
+  return playlistResponse(body);
 }
