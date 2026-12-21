@@ -2,32 +2,24 @@
 """
 Micro-puente Dailymotion -> HLS para canales dominicanos (fuera de Cloudflare).
 
-Resuelve unicamente los playlists (.m3u8) desde Dailymotion y reescribe los
-segmentos de video/audio para que el reproductor (IPTV Smarters, VLC, etc.)
-los descargue directamente desde dmcdn.net (0 MB de video en este servidor).
-
-Variables de entorno:
-  PORT        Puerto HTTP (por defecto 8787; Render/Koyeb/Fly lo inyectan).
-  BRIDGE_KEY  Clave opcional. Si se define, exige cabecera X-Bridge-Key o ?key=.
+Usa curl_cffi (imitacion TLS/HTTP2 de Chrome real + cookies de sesion) para
+resolver los playlists (.m3u8) desde Dailymotion y reescribe los segmentos de
+video/audio para que el reproductor los descargue directamente desde dmcdn.net
+(0 MB de video en este servidor).
 """
 
 import json
 import os
 import re
-import shutil
-import subprocess
 import time
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from curl_cffi import requests as cffi_requests
+
 HOST = "0.0.0.0"
 PORT = int(os.environ.get("PORT", "8787"))
 BRIDGE_KEY = os.environ.get("BRIDGE_KEY", "").strip()
-CURL = shutil.which("curl.exe") or shutil.which("curl") or "curl"
-UA = (
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-    "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
-)
 
 CHANNELS = {
     "colorvision": {
@@ -71,15 +63,8 @@ _config_cache = {}
 _master_cache = {}
 
 
-def curl_get(url, headers=None, timeout=12, include_headers=False):
-    cmd = [CURL, "-sL", "--max-time", str(timeout), "-A", UA]
-    if include_headers:
-        cmd.append("-i")
-    for k, v in (headers or {}).items():
-        cmd += ["-H", f"{k}: {v}"]
-    cmd.append(url)
-    res = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout + 3)
-    return res.stdout
+def new_session():
+    return cffi_requests.Session(impersonate="chrome")
 
 
 def resolve_video_id(slug):
@@ -92,8 +77,9 @@ def resolve_video_id(slug):
     if cached and now - cached["at"] < CONFIG_TTL:
         return cached["video_id"], cached["player_id"]
     try:
-        raw = curl_get(cfg_url, timeout=6)
-        data = json.loads(raw)
+        with new_session() as s:
+            r = s.get(cfg_url, timeout=6)
+            data = r.json()
         entry = data.get("streams", {}).get(ch["config_slug"], {})
         vid = entry.get("general") or ch["video_id"]
         pid = entry.get("player") or ch["player_id"]
@@ -114,39 +100,46 @@ def fetch_master(slug, force=False):
     dm_headers = {
         "Referer": "https://geo.dailymotion.com/",
         "Origin": "https://geo.dailymotion.com",
+        "Accept": "*/*",
+        "Accept-Language": "es-DO,es;q=0.9,en;q=0.8",
     }
 
     last_err = "sin respuesta"
-    for _ in range(3):
-        meta_url = (
-            f"https://www.dailymotion.com/player/metadata/video/{vid}"
-            f"?embedder={urllib.parse.quote(ch['embedder'], safe='')}"
-            f"&geo=1&player-id={pid}"
-        )
-        raw_meta = curl_get(meta_url, headers=dm_headers, timeout=10)
+    # Hasta 5 intentos por si el NAT del proveedor alterna entre IPs de salida
+    for _ in range(5):
         try:
-            meta = json.loads(raw_meta)
-        except Exception:
-            last_err = "metadata invalida"
-            continue
-        if meta.get("error"):
-            err = meta["error"]
-            last_err = f"DM {err.get('code')}: {err.get('raw_message') or err.get('title')}"
-            continue
-        autos = (meta.get("qualities") or {}).get("auto") or []
-        if not autos:
-            last_err = "sin calidad auto (fuera del aire?)"
-            continue
-        auto_url = autos[0]["url"]
+            with new_session() as s:
+                meta_url = (
+                    f"https://www.dailymotion.com/player/metadata/video/{vid}"
+                    f"?embedder={urllib.parse.quote(ch['embedder'], safe='')}"
+                    f"&geo=1&player-id={pid}"
+                )
+                r1 = s.get(meta_url, headers=dm_headers, timeout=10)
+                try:
+                    meta = r1.json()
+                except Exception:
+                    last_err = f"metadata HTTP {r1.status_code}"
+                    continue
 
-        raw_master = curl_get(auto_url, headers=dm_headers, timeout=10, include_headers=True)
-        parts = re.split(r"\r?\n\r?\n", raw_master)
-        master_txt = parts[-1] if parts else raw_master
-        if "#EXTM3U" not in master_txt:
-            hdrs = parts[-2] if len(parts) >= 2 else raw_master[:300]
-            status = next((l.strip() for l in hdrs.splitlines() if l.startswith("HTTP/")), "sin HTTP")
-            xerr = next((l.strip() for l in hdrs.splitlines() if l.lower().startswith("x-error-code:")), "")
-            last_err = f"cdndirector {status} {xerr}".strip()
+                if meta.get("error"):
+                    err = meta["error"]
+                    last_err = f"DM {err.get('code')}: {err.get('raw_message') or err.get('title')}"
+                    continue
+
+                autos = (meta.get("qualities") or {}).get("auto") or []
+                if not autos:
+                    last_err = "sin calidad auto (fuera del aire?)"
+                    continue
+                auto_url = autos[0]["url"]
+
+                r2 = s.get(auto_url, headers=dm_headers, timeout=10)
+                master_txt = r2.text
+                if r2.status_code != 200 or "#EXTM3U" not in master_txt:
+                    xerr = r2.headers.get("x-error-code") or ""
+                    last_err = f"cdndirector HTTP {r2.status_code} {xerr}".strip()
+                    continue
+        except Exception as e:
+            last_err = str(e)
             continue
 
         variants = {}
@@ -162,18 +155,18 @@ def fetch_master(slug, force=False):
             return f"/dm/{slug}/{key}.m3u8"
 
         for line in master_txt.splitlines():
-            s = line.strip()
-            if not s:
+            s_line = line.strip()
+            if not s_line:
                 out_lines.append(line)
-            elif s.startswith("#EXT-X-MEDIA") and 'URI="' in s:
+            elif s_line.startswith("#EXT-X-MEDIA") and 'URI="' in s_line:
                 def _repl(m):
                     abs_u = urllib.parse.urljoin(auto_url, m.group(1))
                     return f'URI="{register_variant(abs_u)}"'
                 out_lines.append(re.sub(r'URI="([^"]+)"', _repl, line))
-            elif s.startswith("#"):
+            elif s_line.startswith("#"):
                 out_lines.append(line)
             else:
-                abs_u = urllib.parse.urljoin(auto_url, s)
+                abs_u = urllib.parse.urljoin(auto_url, s_line)
                 out_lines.append(register_variant(abs_u))
 
         if not variants:
@@ -201,23 +194,26 @@ def fetch_variant(slug, vkey):
     if not target:
         raise KeyError("variante no encontrada")
 
-    txt = curl_get(target, timeout=10)
-    if "#EXTM3U" not in txt:
-        m = fetch_master(slug, force=True)
-        target = m["variants"].get(vkey)
-        if not target:
-            raise KeyError("variante no encontrada tras renovar")
-        txt = curl_get(target, timeout=10)
-    if "#EXTM3U" not in txt:
-        raise RuntimeError("variante no devolvio #EXTM3U")
+    with new_session() as s:
+        r = s.get(target, timeout=10)
+        txt = r.text
+        if r.status_code != 200 or "#EXTM3U" not in txt:
+            m = fetch_master(slug, force=True)
+            target = m["variants"].get(vkey)
+            if not target:
+                raise KeyError("variante no encontrada tras renovar")
+            r = s.get(target, timeout=10)
+            txt = r.text
+        if r.status_code != 200 or "#EXTM3U" not in txt:
+            raise RuntimeError(f"variante HTTP {r.status_code}")
 
     out = []
     for line in txt.splitlines():
-        s = line.strip()
-        if not s:
+        s_line = line.strip()
+        if not s_line:
             out.append(line)
-        elif s.startswith("#"):
-            if 'URI="' in s:
+        elif s_line.startswith("#"):
+            if 'URI="' in s_line:
                 line = re.sub(
                     r'URI="([^"]+)"',
                     lambda mt: f'URI="{urllib.parse.urljoin(target, mt.group(1))}"',
@@ -225,8 +221,21 @@ def fetch_variant(slug, vkey):
                 )
             out.append(line)
         else:
-            out.append(urllib.parse.urljoin(target, s))
+            out.append(urllib.parse.urljoin(target, s_line))
     return "\n".join(out) + "\n"
+
+
+def check_egress_ips():
+    ips = []
+    for _ in range(3):
+        try:
+            with new_session() as s:
+                r = s.get("https://api.ipify.org", timeout=4)
+                if r.status_code == 200:
+                    ips.append(r.text.strip())
+        except Exception:
+            pass
+    return ips
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -269,7 +278,7 @@ class Handler(BaseHTTPRequestHandler):
 
         if path == "/":
             lines = [
-                "Puente Dailymotion -> HLS activo",
+                "Puente Dailymotion -> HLS activo (curl_cffi)",
                 f"Diagnostico en vivo: {base}/diag",
                 f"Lista de prueba VLC: {base}/test.m3u",
                 "",
@@ -280,7 +289,10 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         if path in ("/diag", "/estado"):
-            lines = ["Diagnostico en vivo del puente Dailymotion:"]
+            lines = ["Diagnostico en vivo del puente Dailymotion (curl_cffi):"]
+            ips = check_egress_ips()
+            if ips:
+                lines.append(f"  IPs de salida observadas: {', '.join(ips)}")
             for slug, ch in CHANNELS.items():
                 t0 = time.time()
                 try:
@@ -331,5 +343,5 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print(f"Puente Dailymotion escuchando en http://{HOST}:{PORT}/", flush=True)
+    print(f"Puente Dailymotion (curl_cffi) escuchando en http://{HOST}:{PORT}/", flush=True)
     ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
