@@ -1,9 +1,0 @@
-services:
-  - type: web
-    name: iptvorg-dm-bridge
-    runtime: docker
-    plan: free
-    region: virginia
-    dockerfilePath: ./dm-bridge/Dockerfile
-    dockerContext: ./dm-bridge
-    healthCheckPath: /health

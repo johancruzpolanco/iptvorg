@@ -118,16 +118,10 @@ let tvaGlobalSession = null; // { at, cookie }
 const tvaCanalSessions = new Map(); // id -> { until, cookie }
 const tvaModes = new Map(); // id -> "canales" | "secure"
 let dmBridgeCache = { url: "", at: 0 };
-const DM_BRIDGE_CACHE_TTL_MS = 30 * 1000;
-const dmRawCache = new Map(); // slug -> { at, video_id, is_short, stream_inf, media_inf, video_url, audio_url, video_header, audio_header }
-const dmInFlight = new Map(); // "slug/track" -> Promise<{ status, body, headers }>
-let dmBundleCheckedAt = 0;
-const DM_RAW_TTL_MS = 55 * 60 * 1000; // Tokens dmcdn duran horas; TV renueva cada ~50 min
-const DM_BUNDLE_CHECK_TTL_MS = 2 * 60 * 1000;
-const DM_VIDEO_WINDOW_SEC = 24; // 4 segs de 6s u 8 segs de 3s -> arranque ultrarapido
-const DM_AUDIO_WINDOW_SEC = 42; // +18s extra para que audio SIEMPRE empiece antes del video
-const DM_RANGE_BYTES = 16384; // HTTP 206 Range: descarga solo ultimos 16 KB (~100 ms vs 1.8 s)
-const DM_VARIANT_CACHE_SEC = 2;
+const DM_BRIDGE_CACHE_TTL_MS = 15 * 1000; // tras reiniciar el TV, la URL nueva llega en <~45 s
+// Canales que el puente del TV remuxea a HLS v3 MPEG-TS (ver dm-bridge/tv_server.py).
+const DM_SLUGS = new Set(["colorvision", "teleantillas", "telesistema", "coral"]);
+const DM_BANDWIDTH = 2400000;
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -151,19 +145,14 @@ export default {
     const rawUrl = new URL(request.url);
     const key = (env && env.PROXY_KEY) || "";
     const clientKey = ((env && env.CLIENT_KEY) || "").trim();
-    const dmBridge = await resolveDmBridgeUrl(env);
-    const dmBridgeKey = ((env && env.DM_BRIDGE_KEY) || "").trim();
 
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: CORS });
     }
 
-    // Auto-registro del tunel y sync proactivo del bundle desde el TV.
+    // Auto-registro del tunel del TV (una escritura KV por cada arranque del tunel).
     if (request.method === "POST" && rawUrl.pathname === "/dm/register") {
       return dmBridgeRegister(request, env);
-    }
-    if (request.method === "POST" && rawUrl.pathname === "/dm/sync") {
-      return dmBridgeSync(request, env);
     }
 
     if (request.method !== "GET" && request.method !== "HEAD") {
@@ -192,6 +181,7 @@ export default {
 
     // Pagina de estado / ayuda en la raiz.
     if (pathname === "/" || pathname === "") {
+      const dmBridge = await resolveDmBridgeUrl(env);
       return new Response(
         "Proxy IPTV Activo\n\n" +
           "Listas disponibles:\n" +
@@ -203,8 +193,8 @@ export default {
           "  Telemicro:      " + baseSelf + "/live/telecentrocast_1080p/playlist.m3u8\n" +
           "  Univision 41:   " + baseSelf + "/univision/wxtv/wxtv.isml/hls/wxtv.m3u8\n" +
           "  tvabierta:      " + baseSelf + "/tva/011.m3u8  (estado: " + baseSelf + "/tva/estado)\n" +
-          "  Dailymotion:    " + baseSelf + "/dm/colorvision.m3u8  (diag: " + baseSelf + "/dm/diag) -> " +
-          (dmBridge ? "ACTIVO" : "INACTIVO (falta DM_BRIDGE_URL)") + "\n" +
+          "  Dailymotion:    " + baseSelf + "/dm/colorvision.m3u8  (estado: " + baseSelf + "/dm/estado) -> " +
+          (dmBridge ? "TV registrado" : "INACTIVO (el TV no ha registrado su tunel)") + "\n" +
           "  Pluto TV:       " + baseSelf + "/pluto/mx/<id>.m3u8\n" +
           "  Cabeceras /h/:  " +
           (key ? "ACTIVO (PROXY_KEY configurada)" : "INACTIVO (falta secreto PROXY_KEY)") + "\n" +
@@ -220,28 +210,18 @@ export default {
       return servePlaylistFile(request, listName, key, baseSelf, ctx);
     }
 
-    // Compatibilidad hacia atras con enlaces antiguos de /teleantillas/playlist.m3u8.
+    // Color Vision, Teleantillas, Telesistema 11 (y Coral 39): el TV en RD los
+    // remuxea; aqui solo se entrega un master minimo que apunta a su tunel, asi
+    // que cuesta 1 peticion por cada vez que se abre el canal.
     if (pathname === "/teleantillas/playlist.m3u8") {
-      return dmEdgeProxy(request, "teleantillas", "", dmBridge, dmBridgeKey, baseSelf, env, ctx);
+      return dmMaster("teleantillas", "", env, ctx);
     }
-    if (pathname === "/teleantillas/estado") {
-      if (dmBridge) {
-        return dmBridgeProxy(request, "/estado", dmBridge, dmBridgeKey, baseSelf);
-      }
-      return new Response(
-        "Teleantillas usa /dm/teleantillas.m3u8 (configura DM_BRIDGE_URL en el Worker).\n",
-        { status: 200, headers: { "Content-Type": "text/plain; charset=utf-8", ...CORS } }
-      );
+    if (pathname === "/dm/estado" || pathname === "/dm/diag" || pathname === "/teleantillas/estado") {
+      return dmBridgeStatus(env);
     }
-
-    if (pathname === "/dm/estado" || pathname === "/dm/diag") {
-      const targetPath = pathname === "/dm/diag" ? "/diag" : "/estado";
-      return dmBridgeProxy(request, targetPath, dmBridge, dmBridgeKey, baseSelf);
-    }
-
     const dm = pathname.match(DM_ROUTE);
     if (dm) {
-      return dmEdgeProxy(request, dm[1], dm[2] || "", dmBridge, dmBridgeKey, baseSelf, env, ctx);
+      return dmMaster(dm[1], dm[2] || "", env, ctx);
     }
 
     const hdr = pathname.match(HDR_ROUTE);
@@ -1053,7 +1033,7 @@ async function resolveDmBridgeUrl(env) {
   }
   if (env && env.DM_BRIDGE) {
     try {
-      const kvUrl = ((await env.DM_BRIDGE.get("url")) || "").trim().replace(/\/+$/, "");
+      const kvUrl = ((await env.DM_BRIDGE.get("url", { cacheTtl: 30 })) || "").trim().replace(/\/+$/, "");
       if (kvUrl) {
         dmBridgeCache = { url: kvUrl, at: now };
         return kvUrl;
@@ -1100,378 +1080,50 @@ async function dmBridgeRegister(request, env) {
   });
 }
 
-async function dmBridgeSync(request, env) {
-  const expectedKey = ((env && (env.DM_BRIDGE_KEY || env.PROXY_KEY)) || "").trim();
-  const providedKey = (request.headers.get("X-Bridge-Key") || "").trim();
-  if (!expectedKey || !constantTimeEqual(providedKey, expectedKey)) {
-    return new Response("Forbidden\n", { status: 403, headers: CORS });
+function dmMaster(slug, sub, env, ctx) {
+  if (!DM_SLUGS.has(slug)) {
+    return Promise.resolve(new Response("Canal desconocido\n", { status: 404, headers: CORS }));
   }
-  if (!env || !env.DM_BRIDGE) {
-    return new Response("KV DM_BRIDGE no enlazado\n", { status: 503, headers: CORS });
-  }
-  let body;
-  try {
-    body = await request.json();
-  } catch (_) {
-    return new Response("JSON invalido\n", { status: 400, headers: CORS });
-  }
-  const channels = body && body.channels;
-  if (!channels || typeof channels !== "object") {
-    return new Response("Falta channels\n", { status: 400, headers: CORS });
-  }
-  const now = Date.now();
-  const clean = {};
-  for (const [slug, ch] of Object.entries(channels)) {
-    if (ch && ch.video_url && ch.stream_inf) {
-      clean[slug] = {
-        at: ch.at || now,
-        video_id: ch.video_id || "",
-        is_short: Boolean(ch.is_short),
-        height: ch.height || 0,
-        stream_inf: ch.stream_inf,
-        media_inf: ch.media_inf || "",
-        video_url: ch.video_url,
-        audio_url: ch.audio_url || "",
-        video_header: ch.video_header || "",
-        audio_header: ch.audio_header || "",
-      };
-      dmRawCache.set(slug, clean[slug]);
+  return resolveDmBridgeUrl(env).then((bridge) => {
+    if (!bridge) {
+      return new Response("El puente del TV no esta registrado\n", { status: 503, headers: CORS });
     }
-  }
-  await env.DM_BRIDGE.put("bundle_v2", JSON.stringify({ at: now, channels: clean }));
-  dmBundleCheckedAt = now;
-  return new Response("OK: synced " + Object.keys(clean).length + " channels (v2)\n", {
-    status: 200,
-    headers: { "Content-Type": "text/plain; charset=utf-8", ...CORS },
+    const media = bridge + "/live/" + slug + "/index.m3u8";
+    // Aviso en paralelo para que el TV arranque ffmpeg mientras el reproductor
+    // abre su conexion al tunel (subpeticion: no cuenta en la cuota diaria).
+    if (ctx && ctx.waitUntil && !sub) {
+      ctx.waitUntil(fetch(bridge + "/live/" + slug + "/warm").catch(() => null));
+    }
+    if (sub) {
+      // Rutas viejas /dm/<canal>/video.m3u8 y similares.
+      return new Response(null, { status: 302, headers: { Location: media, ...CORS } });
+    }
+    return playlistResponse(
+      "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-STREAM-INF:BANDWIDTH=" + DM_BANDWIDTH + "\n" + media + "\n"
+    );
   });
 }
 
-async function dmFetchChannel(slug, bridgeBase, bridgeKey, env, force) {
-  const now = Date.now();
-  const cached = dmRawCache.get(slug);
-  if (!force && cached && now - cached.at < DM_RAW_TTL_MS) {
-    return cached;
-  }
-  // 1. Leer bundle_v2 pre-sincronizado desde Cloudflare KV (~20 ms, cero salto al TV).
-  if (!force && env && env.DM_BRIDGE && now - dmBundleCheckedAt > DM_BUNDLE_CHECK_TTL_MS) {
-    dmBundleCheckedAt = now;
-    try {
-      const rawBundle = await env.DM_BRIDGE.get("bundle_v2", "json");
-      if (rawBundle && rawBundle.channels && now - (rawBundle.at || 0) < DM_RAW_TTL_MS) {
-        for (const [k, v] of Object.entries(rawBundle.channels)) {
-          if (v && v.video_url) {
-            dmRawCache.set(k, v);
-          }
-        }
-        const hit = dmRawCache.get(slug);
-        if (hit && now - hit.at < DM_RAW_TTL_MS) return hit;
-      }
-    } catch (_) {}
-  }
-  // 2. Fallback: consultar al TV via tunel (y guardar en memoria).
-  if (!bridgeBase) {
-    throw new Error("sin bundle en KV y sin DM_BRIDGE_URL");
-  }
-  const headers = new Headers({ "User-Agent": USER_AGENT, Accept: "application/json" });
-  if (bridgeKey) headers.set("X-Bridge-Key", bridgeKey);
-  const url = bridgeBase + "/dm-raw/" + slug + ".json" + (force ? "?force=1" : "");
-  const r = await fetch(url, { headers, redirect: "follow" });
-  if (!r.ok) {
-    throw new Error("dm-raw " + slug + " HTTP " + r.status);
-  }
-  const data = await r.json();
-  if (!data || !data.video_url) {
-    throw new Error("dm-raw " + slug + " invalido");
-  }
-  const entry = { at: data.at || Date.now(), ...data };
-  dmRawCache.set(slug, entry);
-  return entry;
-}
-
-/**
- * Construye el master minimalista (1 video + 1 audio).
- * SIEMPRE enruta video y audio por /dm/<slug>/video.m3u8 y /audio.m3u8 para
- * garantizar que la ventana de audio (42s) cubra 100% la de video (24s) —
- * incluso en Teleantillas (/s/), cuyo video nativo en dmcdn empieza 64s antes
- * que su audio y traba a IjkPlayer.
- */
-function dmBuildMaster(slug, ch, baseSelf) {
-  const out = ["#EXTM3U", "#EXT-X-VERSION:7"];
-  const warmTracks = ["video"];
-  if (ch.media_inf && ch.audio_url) {
-    const mediaLine = ch.media_inf.replace(
-      /URI="[^"]+"/,
-      'URI="' + baseSelf + "/dm/" + slug + '/audio.m3u8"'
-    );
-    out.push(mediaLine);
-    warmTracks.push("audio");
-  }
-  out.push(ch.stream_inf, baseSelf + "/dm/" + slug + "/video.m3u8");
-  return { body: out.join("\n") + "\n", warmTracks };
-}
-
-/**
- * Ensambla una variante en vivo usando SOLO los ultimos 16 KB (HTTP 206 Range)
- * + la cabecera estatica (#EXT-X-MAP) ya guardada en el bundle.
- * CPU < 1 ms, red ~100 ms (vs 1.8 s descargando 3.2 MB).
- */
-function dmTrimTail(tailTxt, staticHeader, baseUrl, isAudio) {
-  const startIdx = tailTxt.indexOf("#EXTINF:");
-  const chunk = startIdx !== -1 ? tailTxt.slice(startIdx) : tailTxt;
-
-  const segments = [];
-  let curTags = [];
-  for (const rawLine of chunk.split(/\r?\n/)) {
-    const s = rawLine.trim();
-    if (!s) continue;
-    if (
-      s.startsWith("#EXTINF:") ||
-      s.startsWith("#EXT-X-PROGRAM-DATE-TIME:") ||
-      s.startsWith("#EXT-X-DISCONTINUITY")
-    ) {
-      curTags.push(s);
-    } else if (s.startsWith("#")) {
-      if (curTags.length) curTags.push(s);
-    } else {
-      segments.push({ tags: curTags, url: new URL(s, baseUrl).href, raw: s });
-      curTags = [];
-    }
-  }
-
-  const targetSec = isAudio ? DM_AUDIO_WINDOW_SEC : DM_VIDEO_WINDOW_SEC;
-  let kept = segments;
-  if (segments.length > 0) {
-    let accSec = 0;
-    let keepCount = 0;
-    for (let i = segments.length - 1; i >= 0; i--) {
-      const inf = segments[i].tags.find((t) => t.startsWith("#EXTINF:"));
-      const dur = inf ? parseFloat(inf.slice(8)) : 6;
-      accSec += Number.isFinite(dur) && dur > 0 ? dur : 6;
-      keepCount++;
-      if (accSec >= targetSec) break;
-    }
-    if (keepCount < segments.length) {
-      kept = segments.slice(segments.length - keepCount);
-    }
-  }
-
-  let newSeq = 0;
-  if (kept.length > 0) {
-    const mNum = kept[0].raw.match(/-(\d+)\.(?:m4s|ts)(?:[?#]|$)/i);
-    if (mNum) newSeq = parseInt(mNum[1], 10);
-  }
-
-  const headerLines = (staticHeader || "#EXTM3U\n#EXT-X-VERSION:6\n#EXT-X-TARGETDURATION:6").split(/\r?\n/);
-  const out = [];
-  let insertedSeq = false;
-  for (const h of headerLines) {
-    const t = h.trim();
-    if (!t || t.startsWith("#EXT-X-MEDIA-SEQUENCE:")) continue;
-    out.push(t);
-    if (t.startsWith("#EXT-X-TARGETDURATION:")) {
-      out.push("#EXT-X-MEDIA-SEQUENCE:" + newSeq);
-      insertedSeq = true;
-    }
-  }
-  if (!insertedSeq) out.push("#EXT-X-MEDIA-SEQUENCE:" + newSeq);
-  for (const seg of kept) {
-    for (const t of seg.tags) out.push(t);
-    out.push(seg.url);
-  }
-  return out.join("\n") + "\n";
-}
-
-function dmExtractHeaderFromFull(txt, baseUrl) {
-  const head = txt.length > 1200 ? txt.slice(0, 1200) : txt;
-  const lines = [];
-  for (const rawLine of head.split(/\r?\n/)) {
-    const s = rawLine.trim();
-    if (!s) continue;
-    if (s.startsWith("#EXTINF:") || s.startsWith("#EXT-X-PROGRAM-DATE-TIME:")) break;
-    if (s.startsWith("#EXT-X-MEDIA-SEQUENCE:")) continue;
-    if (s.startsWith("#")) {
-      lines.push(
-        s.includes('URI="')
-          ? s.replace(/URI="([^"]+)"/g, (_, u) => 'URI="' + new URL(u, baseUrl).href + '"')
-          : s
-      );
-    }
-  }
-  return lines.join("\n");
-}
-
-async function dmFetchTrack(slug, track, ch, bridgeBase, bridgeKey, env) {
-  const isAudio = track === "audio";
-  const key = slug + "/" + track;
-  const cache = typeof caches !== "undefined" ? caches.default : null;
-  const cacheKey = new Request("https://dm-v2.local/" + key + ".m3u8");
-  if (cache) {
-    const hit = await cache.match(cacheKey);
-    if (hit) return hit;
-  }
-
-  // Singleflight: si el pre-warm del master ya esta descargando esta pista,
-  // reutiliza la misma promesa en vez de abrir una segunda peticion a dmcdn.
-  let pending = dmInFlight.get(key);
-  if (!pending) {
-    pending = (async () => {
-      let curCh = ch;
-      let target = isAudio ? curCh.audio_url : curCh.video_url;
-      let staticHdr = isAudio ? curCh.audio_header : curCh.video_header;
-
-      const fetchOne = async (u, useRange) => {
-        const h = { "User-Agent": USER_AGENT };
-        if (useRange) h.Range = "bytes=-" + DM_RANGE_BYTES;
-        return fetch(u, { headers: h, cf: { cacheTtl: 0 } });
-      };
-
-      // En /s/ (2 KB) pedir completo; en /d/ con cabecera estatica pedir solo ultimos 16 KB.
-      const wantRange = !curCh.is_short && Boolean(staticHdr);
-      let r = target ? await fetchOne(target, wantRange) : null;
-      if (!r || (!r.ok && r.status !== 206)) {
-        curCh = await dmFetchChannel(slug, bridgeBase, bridgeKey, env, true);
-        target = isAudio ? curCh.audio_url : curCh.video_url;
-        staticHdr = isAudio ? curCh.audio_header : curCh.video_header;
-        if (!target) {
-          return { status: 404, body: "Pista no disponible\n", isM3u8: false };
-        }
-        r = await fetchOne(target, !curCh.is_short && Boolean(staticHdr));
-      }
-      if (!r.ok && r.status !== 206) {
-        return { status: 502, body: "dmcdn HTTP " + r.status + "\n", isM3u8: false };
-      }
-
-      const txt = await r.text();
-      const finalUrl = r.url || target;
-      if (!staticHdr) {
-        staticHdr = dmExtractHeaderFromFull(txt, finalUrl);
-        if (isAudio) curCh.audio_header = staticHdr;
-        else curCh.video_header = staticHdr;
-      }
-      const body = dmTrimTail(txt, staticHdr, finalUrl, isAudio);
-      if (cache) {
-        await cache.put(
-          cacheKey,
-          new Response(body, {
-            status: 200,
-            headers: {
-              "Content-Type": "application/vnd.apple.mpegurl",
-              "Cache-Control": "public, max-age=" + DM_VARIANT_CACHE_SEC,
-              ...CORS,
-            },
-          })
-        );
-      }
-      return { status: 200, body, isM3u8: true };
-    })().finally(() => {
-      dmInFlight.delete(key);
+async function dmBridgeStatus(env) {
+  const bridge = await resolveDmBridgeUrl(env);
+  if (!bridge) {
+    return new Response("El puente del TV no esta registrado\n", {
+      status: 503,
+      headers: { "Content-Type": "text/plain; charset=utf-8", ...CORS },
     });
-    dmInFlight.set(key, pending);
   }
-
-  const res = await pending;
-  if (!res.isM3u8) {
-    return new Response(res.body, { status: res.status, headers: CORS });
-  }
-  return new Response(res.body, {
-    status: 200,
-    headers: {
-      "Content-Type": "application/vnd.apple.mpegurl",
-      "Cache-Control": "public, max-age=" + DM_VARIANT_CACHE_SEC,
-      ...CORS,
-    },
-  });
-}
-
-async function dmEdgeProxy(request, slug, sub, bridgeBase, bridgeKey, baseSelf, env, ctx) {
+  const key = ((env && env.DM_BRIDGE_KEY) || "").trim();
   try {
-    const ch = await dmFetchChannel(slug, bridgeBase, bridgeKey, env, false);
-    if (!sub) {
-      const { body, warmTracks } = dmBuildMaster(slug, ch, baseSelf);
-      if (ctx && typeof ctx.waitUntil === "function" && warmTracks.length) {
-        ctx.waitUntil(
-          Promise.all(
-            warmTracks.map((t) =>
-              dmFetchTrack(slug, t, ch, bridgeBase, bridgeKey, env).catch(() => null)
-            )
-          )
-        );
-      }
-      if (request && request.method === "HEAD") {
-        return new Response(null, {
-          status: 200,
-          headers: { "Content-Type": "application/vnd.apple.mpegurl", ...CORS },
-        });
-      }
-      return playlistResponse(body);
-    }
-
-    // Mapeo retrocompatible por si un reproductor tenia v0/v1/v2 en cache
-    const track =
-      sub === "audio" || sub === "v0" || sub === "v1" ? "audio" : "video";
-    const resp = await dmFetchTrack(slug, track, ch, bridgeBase, bridgeKey, env);
-    if (request && request.method === "HEAD") {
-      return new Response(null, { status: resp.status, headers: resp.headers });
-    }
-    return resp;
-  } catch (err) {
-    return new Response("Error /dm/" + slug + ": " + err.message + "\n", {
-      status: 502,
-      headers: CORS,
-    });
-  }
-}
-
-async function dmBridgeProxy(request, path, bridgeBase, bridgeKey, baseSelf) {
-  if (!bridgeBase) {
-    return new Response(
-      "Falta configurar la variable DM_BRIDGE_URL en el Worker (ej. https://iptvorg-dm-bridge.onrender.com)\n",
-      { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8", ...CORS } }
-    );
-  }
-  const headers = new Headers({ "User-Agent": USER_AGENT, Accept: "*/*" });
-  if (bridgeKey) headers.set("X-Bridge-Key", bridgeKey);
-
-  let upstream;
-  try {
-    upstream = await fetch(bridgeBase + path, {
-      method: (request && request.method) || "GET",
-      headers,
-      redirect: "follow",
-    });
-  } catch (err) {
-    return new Response("Error contactando DM_BRIDGE_URL: " + err, {
-      status: 502,
-      headers: CORS,
-    });
-  }
-
-  const ctype = upstream.headers.get("Content-Type") || "text/plain; charset=utf-8";
-  if ((request && request.method === "HEAD") || !upstream.ok || !/mpegurl/i.test(ctype)) {
-    return new Response(request && request.method === "HEAD" ? null : upstream.body, {
-      status: upstream.status,
+    const r = await fetch(bridge + "/estado", { headers: key ? { "X-Bridge-Key": key } : {} });
+    return new Response(r.body, {
+      status: r.status,
       headers: {
-        "Content-Type": ctype,
+        "Content-Type": r.headers.get("Content-Type") || "text/plain; charset=utf-8",
         "Cache-Control": "no-cache, no-store",
         ...CORS,
       },
     });
+  } catch (err) {
+    return new Response("El tunel del TV no responde: " + err + "\n", { status: 502, headers: CORS });
   }
-
-  let body = await upstream.text();
-  // En el master (/dm/<slug>.m3u8), convierte rutas relativas /dm/... en URLs absolutas del Worker.
-  if (/^\/dm\/[a-z0-9_-]+\.m3u8$/.test(path)) {
-    body = body
-      .split(/\r?\n/)
-      .map((line) => {
-        const t = line.trim();
-        if (t.startsWith("/dm/")) return baseSelf + t;
-        if (t.startsWith("#") && line.includes('URI="/dm/')) {
-          return line.replace(/URI="(\/dm\/[^"]+)"/g, (_, p) => 'URI="' + baseSelf + p + '"');
-        }
-        return line;
-      })
-      .join("\n");
-  }
-  return playlistResponse(body);
 }
