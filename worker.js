@@ -120,6 +120,7 @@ const tvaModes = new Map(); // id -> "canales" | "secure"
 let dmBridgeCache = { url: "", at: 0 };
 const DM_BRIDGE_CACHE_TTL_MS = 30 * 1000;
 const dmRawCache = new Map(); // slug -> { at, video_id, is_short, stream_inf, media_inf, video_url, audio_url, video_header, audio_header }
+const dmInFlight = new Map(); // "slug/track" -> Promise<{ status, body, headers }>
 let dmBundleCheckedAt = 0;
 const DM_RAW_TTL_MS = 55 * 60 * 1000; // Tokens dmcdn duran horas; TV renueva cada ~50 min
 const DM_BUNDLE_CHECK_TTL_MS = 2 * 60 * 1000;
@@ -1189,21 +1190,13 @@ async function dmFetchChannel(slug, bridgeBase, bridgeKey, env, force) {
 
 /**
  * Construye el master minimalista (1 video + 1 audio).
- * Si is_short=true (ej. Teleantillas /s/, ya pesa solo 2 KB), apunta DIRECTO a
- * dmcdn.net (0 peticiones al Worker durante la reproduccion, arranque instantaneo).
- * Si is_short=false (DVR /d/), apunta a /dm/<slug>/video.m3u8 y /audio.m3u8.
+ * SIEMPRE enruta video y audio por /dm/<slug>/video.m3u8 y /audio.m3u8 para
+ * garantizar que la ventana de audio (42s) cubra 100% la de video (24s) —
+ * incluso en Teleantillas (/s/), cuyo video nativo en dmcdn empieza 64s antes
+ * que su audio y traba a IjkPlayer.
  */
 function dmBuildMaster(slug, ch, baseSelf) {
   const out = ["#EXTM3U", "#EXT-X-VERSION:7"];
-  if (ch.is_short) {
-    if (ch.media_inf && ch.audio_url) {
-      const mediaLine = ch.media_inf.replace(/URI="[^"]+"/, 'URI="' + ch.audio_url + '"');
-      out.push(mediaLine);
-    }
-    out.push(ch.stream_inf, ch.video_url);
-    return { body: out.join("\n") + "\n", warmTracks: [] };
-  }
-
   const warmTracks = ["video"];
   if (ch.media_inf && ch.audio_url) {
     const mediaLine = ch.media_inf.replace(
@@ -1309,47 +1302,78 @@ function dmExtractHeaderFromFull(txt, baseUrl) {
 
 async function dmFetchTrack(slug, track, ch, bridgeBase, bridgeKey, env) {
   const isAudio = track === "audio";
+  const key = slug + "/" + track;
   const cache = typeof caches !== "undefined" ? caches.default : null;
-  const cacheKey = new Request("https://dm-v2.local/" + slug + "/" + track + ".m3u8");
+  const cacheKey = new Request("https://dm-v2.local/" + key + ".m3u8");
   if (cache) {
     const hit = await cache.match(cacheKey);
     if (hit) return hit;
   }
 
-  let curCh = ch;
-  let target = isAudio ? curCh.audio_url : curCh.video_url;
-  let staticHdr = isAudio ? curCh.audio_header : curCh.video_header;
+  // Singleflight: si el pre-warm del master ya esta descargando esta pista,
+  // reutiliza la misma promesa en vez de abrir una segunda peticion a dmcdn.
+  let pending = dmInFlight.get(key);
+  if (!pending) {
+    pending = (async () => {
+      let curCh = ch;
+      let target = isAudio ? curCh.audio_url : curCh.video_url;
+      let staticHdr = isAudio ? curCh.audio_header : curCh.video_header;
 
-  // Si ya tenemos cabecera estatica, pedir SOLO los ultimos 16 KB (HTTP 206, ~100 ms!).
-  const fetchOne = async (u, useRange) => {
-    const h = { "User-Agent": USER_AGENT };
-    if (useRange) h.Range = "bytes=-" + DM_RANGE_BYTES;
-    return fetch(u, { headers: h });
-  };
+      const fetchOne = async (u, useRange) => {
+        const h = { "User-Agent": USER_AGENT };
+        if (useRange) h.Range = "bytes=-" + DM_RANGE_BYTES;
+        return fetch(u, { headers: h, cf: { cacheTtl: 0 } });
+      };
 
-  let r = target ? await fetchOne(target, Boolean(staticHdr)) : null;
-  if (!r || (!r.ok && r.status !== 206)) {
-    curCh = await dmFetchChannel(slug, bridgeBase, bridgeKey, env, true);
-    target = isAudio ? curCh.audio_url : curCh.video_url;
-    staticHdr = isAudio ? curCh.audio_header : curCh.video_header;
-    if (!target) {
-      return new Response("Pista no disponible\n", { status: 404, headers: CORS });
-    }
-    r = await fetchOne(target, Boolean(staticHdr));
-  }
-  if (!r.ok && r.status !== 206) {
-    return new Response("dmcdn HTTP " + r.status + "\n", { status: 502, headers: CORS });
+      // En /s/ (2 KB) pedir completo; en /d/ con cabecera estatica pedir solo ultimos 16 KB.
+      const wantRange = !curCh.is_short && Boolean(staticHdr);
+      let r = target ? await fetchOne(target, wantRange) : null;
+      if (!r || (!r.ok && r.status !== 206)) {
+        curCh = await dmFetchChannel(slug, bridgeBase, bridgeKey, env, true);
+        target = isAudio ? curCh.audio_url : curCh.video_url;
+        staticHdr = isAudio ? curCh.audio_header : curCh.video_header;
+        if (!target) {
+          return { status: 404, body: "Pista no disponible\n", isM3u8: false };
+        }
+        r = await fetchOne(target, !curCh.is_short && Boolean(staticHdr));
+      }
+      if (!r.ok && r.status !== 206) {
+        return { status: 502, body: "dmcdn HTTP " + r.status + "\n", isM3u8: false };
+      }
+
+      const txt = await r.text();
+      const finalUrl = r.url || target;
+      if (!staticHdr) {
+        staticHdr = dmExtractHeaderFromFull(txt, finalUrl);
+        if (isAudio) curCh.audio_header = staticHdr;
+        else curCh.video_header = staticHdr;
+      }
+      const body = dmTrimTail(txt, staticHdr, finalUrl, isAudio);
+      if (cache) {
+        await cache.put(
+          cacheKey,
+          new Response(body, {
+            status: 200,
+            headers: {
+              "Content-Type": "application/vnd.apple.mpegurl",
+              "Cache-Control": "public, max-age=" + DM_VARIANT_CACHE_SEC,
+              ...CORS,
+            },
+          })
+        );
+      }
+      return { status: 200, body, isM3u8: true };
+    })().finally(() => {
+      dmInFlight.delete(key);
+    });
+    dmInFlight.set(key, pending);
   }
 
-  const txt = await r.text();
-  const finalUrl = r.url || target;
-  if (!staticHdr) {
-    staticHdr = dmExtractHeaderFromFull(txt, finalUrl);
-    if (isAudio) curCh.audio_header = staticHdr;
-    else curCh.video_header = staticHdr;
+  const res = await pending;
+  if (!res.isM3u8) {
+    return new Response(res.body, { status: res.status, headers: CORS });
   }
-  const body = dmTrimTail(txt, staticHdr, finalUrl, isAudio);
-  const resp = new Response(body, {
+  return new Response(res.body, {
     status: 200,
     headers: {
       "Content-Type": "application/vnd.apple.mpegurl",
@@ -1357,10 +1381,6 @@ async function dmFetchTrack(slug, track, ch, bridgeBase, bridgeKey, env) {
       ...CORS,
     },
   });
-  if (cache) {
-    await cache.put(cacheKey, resp.clone());
-  }
-  return resp;
 }
 
 async function dmEdgeProxy(request, slug, sub, bridgeBase, bridgeKey, baseSelf, env, ctx) {
