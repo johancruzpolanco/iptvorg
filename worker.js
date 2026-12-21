@@ -119,6 +119,10 @@ const tvaCanalSessions = new Map(); // id -> { until, cookie }
 const tvaModes = new Map(); // id -> "canales" | "secure"
 let dmBridgeCache = { url: "", at: 0 };
 const DM_BRIDGE_CACHE_TTL_MS = 30 * 1000;
+const dmRawCache = new Map(); // slug -> { at, video_id, playlist, variants }
+const DM_RAW_TTL_MS = 5 * 60 * 1000;
+const DM_MAX_BANDWIDTH = 3000000; // 720p HD max para arranque rapido sin buffering en Smarters
+const DM_LIVE_WINDOW = 8;
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -236,7 +240,7 @@ export default {
 
     const dm = pathname.match(DM_ROUTE);
     if (dm) {
-      return dmBridgeProxy(request, pathname, dmBridge, dmBridgeKey, baseSelf);
+      return dmEdgeProxy(request, dm[1], dm[2] || "", dmBridge, dmBridgeKey, baseSelf);
     }
 
     const hdr = pathname.match(HDR_ROUTE);
@@ -1093,6 +1097,175 @@ async function dmBridgeRegister(request, env) {
     status: 200,
     headers: { "Content-Type": "text/plain; charset=utf-8", ...CORS },
   });
+}
+
+async function dmFetchRaw(slug, bridgeBase, bridgeKey, force) {
+  const now = Date.now();
+  const cached = dmRawCache.get(slug);
+  if (!force && cached && now - cached.at < DM_RAW_TTL_MS) {
+    return cached;
+  }
+  const headers = new Headers({ "User-Agent": USER_AGENT, Accept: "application/json" });
+  if (bridgeKey) headers.set("X-Bridge-Key", bridgeKey);
+  const url = bridgeBase + "/dm-raw/" + slug + ".json" + (force ? "?force=1" : "");
+  const r = await fetch(url, { headers, redirect: "follow" });
+  if (!r.ok) {
+    throw new Error("dm-raw " + slug + " HTTP " + r.status);
+  }
+  const data = await r.json();
+  if (!data || !data.playlist || !data.variants) {
+    throw new Error("dm-raw " + slug + " invalido");
+  }
+  const entry = { at: Date.now(), ...data };
+  dmRawCache.set(slug, entry);
+  return entry;
+}
+
+function dmTrimVariant(txt, baseUrl) {
+  const headers = [];
+  const segments = [];
+  let curTags = [];
+  let origSeq = 0;
+
+  for (const rawLine of txt.split(/\r?\n/)) {
+    const s = rawLine.trim();
+    if (!s) continue;
+    if (s.startsWith("#EXT-X-MEDIA-SEQUENCE:")) {
+      const n = parseInt(s.slice("#EXT-X-MEDIA-SEQUENCE:".length).trim(), 10);
+      if (Number.isFinite(n)) origSeq = n;
+      continue;
+    }
+    if (
+      s.startsWith("#EXTINF:") ||
+      s.startsWith("#EXT-X-PROGRAM-DATE-TIME:") ||
+      s.startsWith("#EXT-X-DISCONTINUITY")
+    ) {
+      curTags.push(s);
+    } else if (s.startsWith("#")) {
+      const fixed = s.includes('URI="')
+        ? s.replace(/URI="([^"]+)"/g, (_, u) => 'URI="' + new URL(u, baseUrl).href + '"')
+        : s;
+      if (!segments.length && !curTags.length) headers.push(fixed);
+      else curTags.push(fixed);
+    } else {
+      segments.push({ tags: curTags, url: new URL(s, baseUrl).href });
+      curTags = [];
+    }
+  }
+
+  let newSeq = origSeq;
+  let kept = segments;
+  if (segments.length > DM_LIVE_WINDOW) {
+    const drop = segments.length - DM_LIVE_WINDOW;
+    kept = segments.slice(drop);
+    newSeq = origSeq + drop;
+  }
+
+  const out = [];
+  let insertedSeq = false;
+  for (const h of headers) {
+    out.push(h);
+    if (h.startsWith("#EXT-X-TARGETDURATION:")) {
+      out.push("#EXT-X-MEDIA-SEQUENCE:" + newSeq);
+      insertedSeq = true;
+    }
+  }
+  if (!insertedSeq) out.push("#EXT-X-MEDIA-SEQUENCE:" + newSeq);
+  for (const seg of kept) {
+    for (const t of seg.tags) out.push(t);
+    out.push(seg.url);
+  }
+  return out.join("\n") + "\n";
+}
+
+function dmRewriteMaster(playlist, baseSelf) {
+  const lines = playlist.split(/\r?\n/);
+  const out = [];
+  let skipNext = false;
+  let keptStream = 0;
+  const fallbackLines = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const t = line.trim();
+    if (skipNext) {
+      skipNext = false;
+      continue;
+    }
+    if (t.startsWith("#EXT-X-STREAM-INF:")) {
+      const bm = t.match(/BANDWIDTH=(\d+)/);
+      const bw = bm ? parseInt(bm[1], 10) : 0;
+      const nextLine = (lines[i + 1] || "").trim();
+      const absNext = nextLine.startsWith("/dm/") ? baseSelf + nextLine : nextLine;
+      fallbackLines.push(line, absNext);
+      if (bw > DM_MAX_BANDWIDTH) {
+        skipNext = true;
+        continue;
+      }
+      keptStream++;
+      out.push(line);
+      continue;
+    }
+    if (t.startsWith("/dm/")) {
+      out.push(baseSelf + t);
+    } else if (t.startsWith("#") && line.includes('URI="/dm/')) {
+      out.push(line.replace(/URI="(\/dm\/[^"]+)"/g, (_, p) => 'URI="' + baseSelf + p + '"'));
+    } else {
+      out.push(line);
+    }
+  }
+  if (keptStream === 0 && fallbackLines.length) {
+    out.push(...fallbackLines);
+  }
+  return out.join("\n");
+}
+
+async function dmEdgeProxy(request, slug, vkey, bridgeBase, bridgeKey, baseSelf) {
+  if (!bridgeBase) {
+    return new Response(
+      "Falta configurar la variable DM_BRIDGE_URL en el Worker\n",
+      { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8", ...CORS } }
+    );
+  }
+  try {
+    const raw = await dmFetchRaw(slug, bridgeBase, bridgeKey, false);
+    if (!vkey) {
+      if (request && request.method === "HEAD") {
+        return new Response(null, {
+          status: 200,
+          headers: { "Content-Type": "application/vnd.apple.mpegurl", ...CORS },
+        });
+      }
+      return playlistResponse(dmRewriteMaster(raw.playlist, baseSelf));
+    }
+
+    let target = raw.variants[vkey];
+    let r = target ? await fetch(target, { headers: { "User-Agent": USER_AGENT } }) : null;
+    if (!r || !r.ok) {
+      const fresh = await dmFetchRaw(slug, bridgeBase, bridgeKey, true);
+      target = fresh.variants[vkey];
+      if (!target) {
+        return new Response("Variante no encontrada\n", { status: 404, headers: CORS });
+      }
+      r = await fetch(target, { headers: { "User-Agent": USER_AGENT } });
+    }
+    if (!r.ok) {
+      return new Response("dmcdn HTTP " + r.status + "\n", { status: 502, headers: CORS });
+    }
+    if (request && request.method === "HEAD") {
+      return new Response(null, {
+        status: 200,
+        headers: { "Content-Type": "application/vnd.apple.mpegurl", ...CORS },
+      });
+    }
+    const txt = await r.text();
+    return playlistResponse(dmTrimVariant(txt, r.url || target));
+  } catch (err) {
+    return new Response("Error /dm/" + slug + ": " + err.message + "\n", {
+      status: 502,
+      headers: CORS,
+    });
+  }
 }
 
 async function dmBridgeProxy(request, path, bridgeBase, bridgeKey, baseSelf) {
