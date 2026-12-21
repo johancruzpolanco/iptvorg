@@ -122,7 +122,7 @@ const DM_BRIDGE_CACHE_TTL_MS = 30 * 1000;
 const dmRawCache = new Map(); // slug -> { at, video_id, playlist, variants }
 const DM_RAW_TTL_MS = 5 * 60 * 1000;
 const DM_MAX_BANDWIDTH = 3000000; // 720p HD max para arranque rapido sin buffering en Smarters
-const DM_LIVE_WINDOW = 8;
+const DM_LIVE_SECONDS = 60; // Recorte por duracion (60s) para que audio (3s/seg) y video (6s/seg) coincidan exacto
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -1155,10 +1155,21 @@ function dmTrimVariant(txt, baseUrl) {
 
   let newSeq = origSeq;
   let kept = segments;
-  if (segments.length > DM_LIVE_WINDOW) {
-    const drop = segments.length - DM_LIVE_WINDOW;
-    kept = segments.slice(drop);
-    newSeq = origSeq + drop;
+  if (segments.length > 0) {
+    let accSec = 0;
+    let keepCount = 0;
+    for (let i = segments.length - 1; i >= 0; i--) {
+      const inf = segments[i].tags.find((t) => t.startsWith("#EXTINF:"));
+      const dur = inf ? parseFloat(inf.slice(8)) : 6;
+      accSec += Number.isFinite(dur) && dur > 0 ? dur : 6;
+      keepCount++;
+      if (accSec >= DM_LIVE_SECONDS) break;
+    }
+    if (keepCount < segments.length) {
+      const drop = segments.length - keepCount;
+      kept = segments.slice(drop);
+      newSeq = origSeq + drop;
+    }
   }
 
   const out = [];
