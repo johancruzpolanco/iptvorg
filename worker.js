@@ -117,6 +117,8 @@ const TVA_CANALES_HINT = new Set([
 let tvaGlobalSession = null; // { at, cookie }
 const tvaCanalSessions = new Map(); // id -> { until, cookie }
 const tvaModes = new Map(); // id -> "canales" | "secure"
+let dmBridgeCache = { url: "", at: 0 };
+const DM_BRIDGE_CACHE_TTL_MS = 30 * 1000;
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -140,12 +142,18 @@ export default {
     const rawUrl = new URL(request.url);
     const key = (env && env.PROXY_KEY) || "";
     const clientKey = ((env && env.CLIENT_KEY) || "").trim();
-    const dmBridge = ((env && env.DM_BRIDGE_URL) || "").trim().replace(/\/+$/, "");
+    const dmBridge = await resolveDmBridgeUrl(env);
     const dmBridgeKey = ((env && env.DM_BRIDGE_KEY) || "").trim();
 
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: CORS });
     }
+
+    // Auto-registro del tunel desde el TV (POST /dm/register con X-Bridge-Key).
+    if (request.method === "POST" && rawUrl.pathname === "/dm/register") {
+      return dmBridgeRegister(request, env);
+    }
+
     if (request.method !== "GET" && request.method !== "HEAD") {
       return new Response("Method not allowed", { status: 405, headers: CORS });
     }
@@ -1032,6 +1040,60 @@ async function tvaStatus() {
 // ---------------------------------------------------------------------------
 // Micro-puente externo de Dailymotion (Color Vision, Teleantillas, Telesistema)
 // ---------------------------------------------------------------------------
+
+async function resolveDmBridgeUrl(env) {
+  const now = Date.now();
+  if (dmBridgeCache.url && now - dmBridgeCache.at < DM_BRIDGE_CACHE_TTL_MS) {
+    return dmBridgeCache.url;
+  }
+  if (env && env.DM_BRIDGE) {
+    try {
+      const kvUrl = ((await env.DM_BRIDGE.get("url")) || "").trim().replace(/\/+$/, "");
+      if (kvUrl) {
+        dmBridgeCache = { url: kvUrl, at: now };
+        return kvUrl;
+      }
+    } catch (_) {}
+  }
+  const fallback = ((env && env.DM_BRIDGE_URL) || "").trim().replace(/\/+$/, "");
+  if (fallback) {
+    dmBridgeCache = { url: fallback, at: now };
+  }
+  return fallback;
+}
+
+async function dmBridgeRegister(request, env) {
+  const expectedKey = ((env && (env.DM_BRIDGE_KEY || env.PROXY_KEY)) || "").trim();
+  const providedKey = (request.headers.get("X-Bridge-Key") || "").trim();
+  if (!expectedKey || !constantTimeEqual(providedKey, expectedKey)) {
+    return new Response("Forbidden\n", { status: 403, headers: CORS });
+  }
+  if (!env || !env.DM_BRIDGE) {
+    return new Response("KV DM_BRIDGE no enlazado\n", { status: 503, headers: CORS });
+  }
+  let body;
+  try {
+    body = await request.json();
+  } catch (_) {
+    return new Response("JSON invalido\n", { status: 400, headers: CORS });
+  }
+  const raw = String((body && body.url) || "").trim().replace(/\/+$/, "");
+  let parsed;
+  try {
+    parsed = new URL(raw);
+  } catch (_) {
+    return new Response("URL invalida\n", { status: 400, headers: CORS });
+  }
+  if (parsed.protocol !== "https:") {
+    return new Response("Solo se permiten URLs https://\n", { status: 400, headers: CORS });
+  }
+  await env.DM_BRIDGE.put("url", parsed.origin);
+  dmBridgeCache = { url: parsed.origin, at: Date.now() };
+  return new Response("OK: registrado " + parsed.origin + "\n", {
+    status: 200,
+    headers: { "Content-Type": "text/plain; charset=utf-8", ...CORS },
+  });
+}
 
 async function dmBridgeProxy(request, path, bridgeBase, bridgeKey, baseSelf) {
   if (!bridgeBase) {
