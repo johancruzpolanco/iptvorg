@@ -94,7 +94,7 @@ const TVA_SECURE_HOSTS = new Set([
 const TVA_SESSION_TTL_MS = 4 * 60 * 1000;
 const TVA_MODE_TTL_MS = 10 * 60 * 1000;
 const TVA_ROUTE = /^\/tva\/([A-Za-z0-9_-]+)\.m3u8$/;
-const DM_ROUTE = /^\/dm\/([a-z0-9_-]+)(?:\/(v\d+))?\.m3u8$/;
+const DM_ROUTE = /^\/dm\/([a-z0-9_-]+)(?:\/(video|audio|v\d+))?\.m3u8$/;
 const TVA_CANAL_PATH_RX = /^\/video\/canales\/([A-Za-z0-9_-]+)\//;
 
 // IPs bloqueadas por abuso de cuota y bloqueo de bots VLC fuera de RD.
@@ -119,13 +119,14 @@ const tvaCanalSessions = new Map(); // id -> { until, cookie }
 const tvaModes = new Map(); // id -> "canales" | "secure"
 let dmBridgeCache = { url: "", at: 0 };
 const DM_BRIDGE_CACHE_TTL_MS = 30 * 1000;
-const dmRawCache = new Map(); // slug -> { at, video_id, playlist, variants }
+const dmRawCache = new Map(); // slug -> { at, video_id, is_short, stream_inf, media_inf, video_url, audio_url, video_header, audio_header }
 let dmBundleCheckedAt = 0;
-const DM_RAW_TTL_MS = 6 * 60 * 1000;
-const DM_BUNDLE_CHECK_TTL_MS = 60 * 1000;
-const DM_MAX_BANDWIDTH = 3000000; // 720p HD max para arranque rapido sin buffering en Smarters
-const DM_LIVE_SECONDS = 42; // 7 segs video (6s) + 14 segs audio (3s), 100% sincronizado
-const DM_VARIANT_CACHE_SEC = 3; // Cache de borde corto para pre-warm paralelo y deduplicacion
+const DM_RAW_TTL_MS = 55 * 60 * 1000; // Tokens dmcdn duran horas; TV renueva cada ~50 min
+const DM_BUNDLE_CHECK_TTL_MS = 2 * 60 * 1000;
+const DM_VIDEO_WINDOW_SEC = 24; // 4 segs de 6s u 8 segs de 3s -> arranque ultrarapido
+const DM_AUDIO_WINDOW_SEC = 42; // +18s extra para que audio SIEMPRE empiece antes del video
+const DM_RANGE_BYTES = 16384; // HTTP 206 Range: descarga solo ultimos 16 KB (~100 ms vs 1.8 s)
+const DM_VARIANT_CACHE_SEC = 2;
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -220,14 +221,7 @@ export default {
 
     // Compatibilidad hacia atras con enlaces antiguos de /teleantillas/playlist.m3u8.
     if (pathname === "/teleantillas/playlist.m3u8") {
-      if (dmBridge) {
-        return dmBridgeProxy(request, "/dm/teleantillas.m3u8", dmBridge, dmBridgeKey, baseSelf);
-      }
-      try {
-        return await tvaChannel("010", request, baseSelf);
-      } catch (err) {
-        return new Response("Teleantillas: " + err.message, { status: 502, headers: CORS });
-      }
+      return dmEdgeProxy(request, "teleantillas", "", dmBridge, dmBridgeKey, baseSelf, env, ctx);
     }
     if (pathname === "/teleantillas/estado") {
       if (dmBridge) {
@@ -1127,47 +1121,53 @@ async function dmBridgeSync(request, env) {
   const now = Date.now();
   const clean = {};
   for (const [slug, ch] of Object.entries(channels)) {
-    if (ch && ch.playlist && ch.variants) {
+    if (ch && ch.video_url && ch.stream_inf) {
       clean[slug] = {
-        at: now,
+        at: ch.at || now,
         video_id: ch.video_id || "",
-        playlist: ch.playlist,
-        variants: ch.variants,
+        is_short: Boolean(ch.is_short),
+        height: ch.height || 0,
+        stream_inf: ch.stream_inf,
+        media_inf: ch.media_inf || "",
+        video_url: ch.video_url,
+        audio_url: ch.audio_url || "",
+        video_header: ch.video_header || "",
+        audio_header: ch.audio_header || "",
       };
       dmRawCache.set(slug, clean[slug]);
     }
   }
-  await env.DM_BRIDGE.put("bundle", JSON.stringify({ at: now, channels: clean }));
+  await env.DM_BRIDGE.put("bundle_v2", JSON.stringify({ at: now, channels: clean }));
   dmBundleCheckedAt = now;
-  return new Response("OK: synced " + Object.keys(clean).length + " channels\n", {
+  return new Response("OK: synced " + Object.keys(clean).length + " channels (v2)\n", {
     status: 200,
     headers: { "Content-Type": "text/plain; charset=utf-8", ...CORS },
   });
 }
 
-async function dmFetchRaw(slug, bridgeBase, bridgeKey, env, force) {
+async function dmFetchChannel(slug, bridgeBase, bridgeKey, env, force) {
   const now = Date.now();
   const cached = dmRawCache.get(slug);
   if (!force && cached && now - cached.at < DM_RAW_TTL_MS) {
     return cached;
   }
-  // 1. Intentar leer bundle pre-sincronizado desde Cloudflare KV (~20 ms, cero salto al TV).
+  // 1. Leer bundle_v2 pre-sincronizado desde Cloudflare KV (~20 ms, cero salto al TV).
   if (!force && env && env.DM_BRIDGE && now - dmBundleCheckedAt > DM_BUNDLE_CHECK_TTL_MS) {
     dmBundleCheckedAt = now;
     try {
-      const rawBundle = await env.DM_BRIDGE.get("bundle", "json");
+      const rawBundle = await env.DM_BRIDGE.get("bundle_v2", "json");
       if (rawBundle && rawBundle.channels && now - (rawBundle.at || 0) < DM_RAW_TTL_MS) {
         for (const [k, v] of Object.entries(rawBundle.channels)) {
-          if (v && v.playlist && v.variants) {
-            dmRawCache.set(k, { at: rawBundle.at || now, ...v });
+          if (v && v.video_url) {
+            dmRawCache.set(k, v);
           }
         }
         const hit = dmRawCache.get(slug);
-        if (hit) return hit;
+        if (hit && now - hit.at < DM_RAW_TTL_MS) return hit;
       }
     } catch (_) {}
   }
-  // 2. Fallback: consultar al TV via tunel.
+  // 2. Fallback: consultar al TV via tunel (y guardar en memoria).
   if (!bridgeBase) {
     throw new Error("sin bundle en KV y sin DM_BRIDGE_URL");
   }
@@ -1179,54 +1179,56 @@ async function dmFetchRaw(slug, bridgeBase, bridgeKey, env, force) {
     throw new Error("dm-raw " + slug + " HTTP " + r.status);
   }
   const data = await r.json();
-  if (!data || !data.playlist || !data.variants) {
+  if (!data || !data.video_url) {
     throw new Error("dm-raw " + slug + " invalido");
   }
-  const entry = { at: Date.now(), ...data };
+  const entry = { at: data.at || Date.now(), ...data };
   dmRawCache.set(slug, entry);
   return entry;
 }
 
 /**
- * Recorte O(1) por cola: en vez de parsear 28,800 lineas (3.2 MB), lee solo
- * los primeros 1024 chars (cabeceras + EXT-X-MAP) y los ultimos 10 KB (cola en vivo).
- * CPU < 1 ms en Cloudflare Worker.
+ * Construye el master minimalista (1 video + 1 audio).
+ * Si is_short=true (ej. Teleantillas /s/, ya pesa solo 2 KB), apunta DIRECTO a
+ * dmcdn.net (0 peticiones al Worker durante la reproduccion, arranque instantaneo).
+ * Si is_short=false (DVR /d/), apunta a /dm/<slug>/video.m3u8 y /audio.m3u8.
  */
-function dmTrimVariant(txt, baseUrl) {
-  const headChunk = txt.length > 1200 ? txt.slice(0, 1200) : txt;
-  const headers = [];
-  let origSeq = 0;
-  for (const rawLine of headChunk.split(/\r?\n/)) {
-    const s = rawLine.trim();
-    if (!s) continue;
-    if (s.startsWith("#EXTINF:") || s.startsWith("#EXT-X-PROGRAM-DATE-TIME:")) break;
-    if (s.startsWith("#EXT-X-MEDIA-SEQUENCE:")) {
-      const n = parseInt(s.slice("#EXT-X-MEDIA-SEQUENCE:".length).trim(), 10);
-      if (Number.isFinite(n)) origSeq = n;
-      continue;
+function dmBuildMaster(slug, ch, baseSelf) {
+  const out = ["#EXTM3U", "#EXT-X-VERSION:7"];
+  if (ch.is_short) {
+    if (ch.media_inf && ch.audio_url) {
+      const mediaLine = ch.media_inf.replace(/URI="[^"]+"/, 'URI="' + ch.audio_url + '"');
+      out.push(mediaLine);
     }
-    if (s.startsWith("#")) {
-      const fixed = s.includes('URI="')
-        ? s.replace(/URI="([^"]+)"/g, (_, u) => 'URI="' + new URL(u, baseUrl).href + '"')
-        : s;
-      headers.push(fixed);
-    }
+    out.push(ch.stream_inf, ch.video_url);
+    return { body: out.join("\n") + "\n", warmTracks: [] };
   }
 
-  // Tomar solo los ultimos ~24 KB para parsear hasta ~60 segmentos en O(1).
-  let tailChunk = txt;
-  let sliced = false;
-  if (txt.length > 24000) {
-    const cut = txt.indexOf("#EXTINF:", txt.length - 24000);
-    if (cut !== -1) {
-      tailChunk = txt.slice(cut);
-      sliced = true;
-    }
+  const warmTracks = ["video"];
+  if (ch.media_inf && ch.audio_url) {
+    const mediaLine = ch.media_inf.replace(
+      /URI="[^"]+"/,
+      'URI="' + baseSelf + "/dm/" + slug + '/audio.m3u8"'
+    );
+    out.push(mediaLine);
+    warmTracks.push("audio");
   }
+  out.push(ch.stream_inf, baseSelf + "/dm/" + slug + "/video.m3u8");
+  return { body: out.join("\n") + "\n", warmTracks };
+}
+
+/**
+ * Ensambla una variante en vivo usando SOLO los ultimos 16 KB (HTTP 206 Range)
+ * + la cabecera estatica (#EXT-X-MAP) ya guardada en el bundle.
+ * CPU < 1 ms, red ~100 ms (vs 1.8 s descargando 3.2 MB).
+ */
+function dmTrimTail(tailTxt, staticHeader, baseUrl, isAudio) {
+  const startIdx = tailTxt.indexOf("#EXTINF:");
+  const chunk = startIdx !== -1 ? tailTxt.slice(startIdx) : tailTxt;
 
   const segments = [];
   let curTags = [];
-  for (const rawLine of tailChunk.split(/\r?\n/)) {
+  for (const rawLine of chunk.split(/\r?\n/)) {
     const s = rawLine.trim();
     if (!s) continue;
     if (
@@ -1243,10 +1245,7 @@ function dmTrimVariant(txt, baseUrl) {
     }
   }
 
-  // El audio (segmentos de ~3s o URL aac) conserva +18s extra para que siempre
-  // empiece ANTES que el video y IjkPlayer nunca falle al sincronizar.
-  const isAudio = /aac/i.test(baseUrl);
-  const targetSec = isAudio ? DM_LIVE_SECONDS + 18 : DM_LIVE_SECONDS;
+  const targetSec = isAudio ? DM_AUDIO_WINDOW_SEC : DM_VIDEO_WINDOW_SEC;
   let kept = segments;
   if (segments.length > 0) {
     let accSec = 0;
@@ -1263,22 +1262,20 @@ function dmTrimVariant(txt, baseUrl) {
     }
   }
 
-  // Calcular MEDIA-SEQUENCE exacto desde el nombre del primer segmento retenido (ej. -18212.m4s).
-  let newSeq = origSeq;
+  let newSeq = 0;
   if (kept.length > 0) {
     const mNum = kept[0].raw.match(/-(\d+)\.(?:m4s|ts)(?:[?#]|$)/i);
-    if (mNum) {
-      newSeq = parseInt(mNum[1], 10);
-    } else if (!sliced) {
-      newSeq = origSeq + (segments.length - kept.length);
-    }
+    if (mNum) newSeq = parseInt(mNum[1], 10);
   }
 
+  const headerLines = (staticHeader || "#EXTM3U\n#EXT-X-VERSION:6\n#EXT-X-TARGETDURATION:6").split(/\r?\n/);
   const out = [];
   let insertedSeq = false;
-  for (const h of headers) {
-    out.push(h);
-    if (h.startsWith("#EXT-X-TARGETDURATION:")) {
+  for (const h of headerLines) {
+    const t = h.trim();
+    if (!t || t.startsWith("#EXT-X-MEDIA-SEQUENCE:")) continue;
+    out.push(t);
+    if (t.startsWith("#EXT-X-TARGETDURATION:")) {
       out.push("#EXT-X-MEDIA-SEQUENCE:" + newSeq);
       insertedSeq = true;
     }
@@ -1291,89 +1288,67 @@ function dmTrimVariant(txt, baseUrl) {
   return out.join("\n") + "\n";
 }
 
-/**
- * Master minimalista (1 mejor pista de video <= DM_MAX_BANDWIDTH + su 1 pista de audio).
- * Reduce de 5-6 playlists a solo 2 para que IjkPlayer/FFmpeg arranque 3x mas rapido.
- * Devuelve { body, keysToWarm: [videoKey, audioKey] }.
- */
-function dmRewriteMaster(playlist, baseSelf) {
-  const lines = playlist.split(/\r?\n/);
-  const mediaByGroup = new Map(); // group -> { line, key }
-  const streams = []; // { bw, infLine, path, key, audioGroup }
-
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const t = line.trim();
-    if (t.startsWith("#EXT-X-MEDIA:") && /TYPE=AUDIO/i.test(t)) {
-      const gm = t.match(/GROUP-ID="([^"]+)"/);
-      const km = t.match(/\/dm\/[a-z0-9_-]+\/(v\d+)\.m3u8/);
-      if (gm) {
-        const rewritten = line.replace(/URI="(\/dm\/[^"]+)"/g, (_, p) => 'URI="' + baseSelf + p + '"');
-        mediaByGroup.set(gm[1], { line: rewritten, key: km ? km[1] : "" });
-      }
-    } else if (t.startsWith("#EXT-X-STREAM-INF:")) {
-      const bm = t.match(/BANDWIDTH=(\d+)/);
-      const am = t.match(/AUDIO="([^"]+)"/);
-      const nextLine = (lines[i + 1] || "").trim();
-      const km = nextLine.match(/\/dm\/[a-z0-9_-]+\/(v\d+)\.m3u8/);
-      if (nextLine && !nextLine.startsWith("#")) {
-        streams.push({
-          bw: bm ? parseInt(bm[1], 10) : 0,
-          infLine: line,
-          url: nextLine.startsWith("/dm/") ? baseSelf + nextLine : nextLine,
-          key: km ? km[1] : "",
-          audioGroup: am ? am[1] : "",
-        });
-        i++;
-      }
+function dmExtractHeaderFromFull(txt, baseUrl) {
+  const head = txt.length > 1200 ? txt.slice(0, 1200) : txt;
+  const lines = [];
+  for (const rawLine of head.split(/\r?\n/)) {
+    const s = rawLine.trim();
+    if (!s) continue;
+    if (s.startsWith("#EXTINF:") || s.startsWith("#EXT-X-PROGRAM-DATE-TIME:")) break;
+    if (s.startsWith("#EXT-X-MEDIA-SEQUENCE:")) continue;
+    if (s.startsWith("#")) {
+      lines.push(
+        s.includes('URI="')
+          ? s.replace(/URI="([^"]+)"/g, (_, u) => 'URI="' + new URL(u, baseUrl).href + '"')
+          : s
+      );
     }
   }
-
-  if (!streams.length) {
-    return { body: playlist, keysToWarm: [] };
-  }
-
-  const eligible = streams.filter((s) => s.bw <= DM_MAX_BANDWIDTH);
-  const pool = eligible.length ? eligible : streams;
-  pool.sort((a, b) => b.bw - a.bw);
-  const best = pool[0];
-
-  const out = ["#EXTM3U", "#EXT-X-VERSION:7"];
-  const keysToWarm = [];
-  if (best.audioGroup && mediaByGroup.has(best.audioGroup)) {
-    const aud = mediaByGroup.get(best.audioGroup);
-    out.push(aud.line);
-    if (aud.key) keysToWarm.push(aud.key);
-  }
-  out.push(best.infLine, best.url);
-  if (best.key) keysToWarm.push(best.key);
-
-  return { body: out.join("\n") + "\n", keysToWarm };
+  return lines.join("\n");
 }
 
-async function dmFetchTrimmedVariant(slug, vkey, raw, bridgeBase, bridgeKey, env) {
+async function dmFetchTrack(slug, track, ch, bridgeBase, bridgeKey, env) {
+  const isAudio = track === "audio";
   const cache = typeof caches !== "undefined" ? caches.default : null;
-  const cacheKey = new Request("https://dm-var.local/" + slug + "/" + vkey + ".m3u8");
+  const cacheKey = new Request("https://dm-v2.local/" + slug + "/" + track + ".m3u8");
   if (cache) {
     const hit = await cache.match(cacheKey);
     if (hit) return hit;
   }
 
-  let target = raw.variants[vkey];
-  let r = target ? await fetch(target, { headers: { "User-Agent": USER_AGENT } }) : null;
-  if (!r || !r.ok) {
-    const fresh = await dmFetchRaw(slug, bridgeBase, bridgeKey, env, true);
-    target = fresh.variants[vkey];
+  let curCh = ch;
+  let target = isAudio ? curCh.audio_url : curCh.video_url;
+  let staticHdr = isAudio ? curCh.audio_header : curCh.video_header;
+
+  // Si ya tenemos cabecera estatica, pedir SOLO los ultimos 16 KB (HTTP 206, ~100 ms!).
+  const fetchOne = async (u, useRange) => {
+    const h = { "User-Agent": USER_AGENT };
+    if (useRange) h.Range = "bytes=-" + DM_RANGE_BYTES;
+    return fetch(u, { headers: h });
+  };
+
+  let r = target ? await fetchOne(target, Boolean(staticHdr)) : null;
+  if (!r || (!r.ok && r.status !== 206)) {
+    curCh = await dmFetchChannel(slug, bridgeBase, bridgeKey, env, true);
+    target = isAudio ? curCh.audio_url : curCh.video_url;
+    staticHdr = isAudio ? curCh.audio_header : curCh.video_header;
     if (!target) {
-      return new Response("Variante no encontrada\n", { status: 404, headers: CORS });
+      return new Response("Pista no disponible\n", { status: 404, headers: CORS });
     }
-    r = await fetch(target, { headers: { "User-Agent": USER_AGENT } });
+    r = await fetchOne(target, Boolean(staticHdr));
   }
-  if (!r.ok) {
+  if (!r.ok && r.status !== 206) {
     return new Response("dmcdn HTTP " + r.status + "\n", { status: 502, headers: CORS });
   }
+
   const txt = await r.text();
-  const body = dmTrimVariant(txt, r.url || target);
+  const finalUrl = r.url || target;
+  if (!staticHdr) {
+    staticHdr = dmExtractHeaderFromFull(txt, finalUrl);
+    if (isAudio) curCh.audio_header = staticHdr;
+    else curCh.video_header = staticHdr;
+  }
+  const body = dmTrimTail(txt, staticHdr, finalUrl, isAudio);
   const resp = new Response(body, {
     status: 200,
     headers: {
@@ -1388,17 +1363,16 @@ async function dmFetchTrimmedVariant(slug, vkey, raw, bridgeBase, bridgeKey, env
   return resp;
 }
 
-async function dmEdgeProxy(request, slug, vkey, bridgeBase, bridgeKey, baseSelf, env, ctx) {
+async function dmEdgeProxy(request, slug, sub, bridgeBase, bridgeKey, baseSelf, env, ctx) {
   try {
-    const raw = await dmFetchRaw(slug, bridgeBase, bridgeKey, env, false);
-    if (!vkey) {
-      const { body, keysToWarm } = dmRewriteMaster(raw.playlist, baseSelf);
-      // Pre-calienta video + audio en paralelo mientras el reproductor parsea el master.
-      if (ctx && typeof ctx.waitUntil === "function" && keysToWarm.length) {
+    const ch = await dmFetchChannel(slug, bridgeBase, bridgeKey, env, false);
+    if (!sub) {
+      const { body, warmTracks } = dmBuildMaster(slug, ch, baseSelf);
+      if (ctx && typeof ctx.waitUntil === "function" && warmTracks.length) {
         ctx.waitUntil(
           Promise.all(
-            keysToWarm.map((k) =>
-              dmFetchTrimmedVariant(slug, k, raw, bridgeBase, bridgeKey, env).catch(() => null)
+            warmTracks.map((t) =>
+              dmFetchTrack(slug, t, ch, bridgeBase, bridgeKey, env).catch(() => null)
             )
           )
         );
@@ -1412,7 +1386,10 @@ async function dmEdgeProxy(request, slug, vkey, bridgeBase, bridgeKey, baseSelf,
       return playlistResponse(body);
     }
 
-    const resp = await dmFetchTrimmedVariant(slug, vkey, raw, bridgeBase, bridgeKey, env);
+    // Mapeo retrocompatible por si un reproductor tenia v0/v1/v2 en cache
+    const track =
+      sub === "audio" || sub === "v0" || sub === "v1" ? "audio" : "video";
+    const resp = await dmFetchTrack(slug, track, ch, bridgeBase, bridgeKey, env);
     if (request && request.method === "HEAD") {
       return new Response(null, { status: resp.status, headers: resp.headers });
     }
