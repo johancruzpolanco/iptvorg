@@ -1213,11 +1213,11 @@ function dmTrimVariant(txt, baseUrl) {
     }
   }
 
-  // Tomar solo los ultimos ~12 KB para parsear los ultimos ~25 segmentos en O(1).
+  // Tomar solo los ultimos ~24 KB para parsear hasta ~60 segmentos en O(1).
   let tailChunk = txt;
   let sliced = false;
-  if (txt.length > 12000) {
-    const cut = txt.indexOf("#EXTINF:", txt.length - 12000);
+  if (txt.length > 24000) {
+    const cut = txt.indexOf("#EXTINF:", txt.length - 24000);
     if (cut !== -1) {
       tailChunk = txt.slice(cut);
       sliced = true;
@@ -1243,6 +1243,10 @@ function dmTrimVariant(txt, baseUrl) {
     }
   }
 
+  // El audio (segmentos de ~3s o URL aac) conserva +18s extra para que siempre
+  // empiece ANTES que el video y IjkPlayer nunca falle al sincronizar.
+  const isAudio = /aac/i.test(baseUrl);
+  const targetSec = isAudio ? DM_LIVE_SECONDS + 18 : DM_LIVE_SECONDS;
   let kept = segments;
   if (segments.length > 0) {
     let accSec = 0;
@@ -1252,7 +1256,7 @@ function dmTrimVariant(txt, baseUrl) {
       const dur = inf ? parseFloat(inf.slice(8)) : 6;
       accSec += Number.isFinite(dur) && dur > 0 ? dur : 6;
       keepCount++;
-      if (accSec >= DM_LIVE_SECONDS) break;
+      if (accSec >= targetSec) break;
     }
     if (keepCount < segments.length) {
       kept = segments.slice(segments.length - keepCount);
