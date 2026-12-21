@@ -9,6 +9,8 @@ https://cdn.protvradiostream.com/canal4rd-1/ngrp:canal4rd-1_all/playlist.m3u8
 https://tc13.johanecruzpolanco.workers.dev/live/telemicrocast_1080p/playlist.m3u8
 #EXTINF:-1 tvg-id="Antena7.do" tvg-logo="https://tvabierta.net/007.png" tvg-country="DO" group-title="DOMINICANOS",Antena 7
 https://ddycmnicl95kp.cloudfront.net/live/1odfmwd056bc/master.m3u8
+#EXTINF:-1 tvg-id="TelemediosCanal8.do" tvg-logo="https://tvabierta.net/008.png" tvg-country="DO" group-title="DOMINICANOS",Telemedios Canal 8
+https://tvabierta.net/dm/x9hvyy0.m3u8
 #EXTINF:-1 tvg-id="ColorVision.do" tvg-logo="https://tvabierta.net/009.png" tvg-country="DO" group-title="DOMINICANOS",Color Visión
 https://tc13.johanecruzpolanco.workers.dev/dm/colorvision.m3u8
 #EXTINF:-1 tvg-id="Teleantillas.do" tvg-logo="https://tvabierta.net/010.png" tvg-country="DO" group-title="DOMINICANOS",Teleantillas
@@ -112,7 +114,7 @@ https://edge.essastream.com/miavisiontv/index.m3u8
 #EXTINF:-1 tvg-id="Microvision10.do" tvg-logo="https://tvabierta.net/microvision.png" tvg-country="DO" group-title="DOMINICANOS",Microvisión 10
 https://streaming.telecablecentral.com.do/live/MicroHD/playlist.m3u8
 #EXTINF:-1 tvg-id="NexxoTV.do" tvg-logo="https://tvabierta.net/nexxotv.png" tvg-country="DO" group-title="DOMINICANOS",Nexxo TV
-https://5790d294af2dc.streamlock.net/Nexxo/Nexxo/playlist.m3u8
+https://edge.essastream.com/nexxontv/index.m3u8
 #EXTINF:-1 tvg-logo="https://tvabierta.net/noticiassin.jpg" tvg-country="DO" group-title="DOMINICANOS",Noticias SIN
 https://tc13.johanecruzpolanco.workers.dev/tva/noticiassin.m3u8
 #EXTINF:-1 tvg-id="OndaTV.do" tvg-logo="https://tvabierta.net/ondatv.png" tvg-country="DO" group-title="DOMINICANOS",Onda TV
@@ -427,8 +429,6 @@ https://streaming.grupomediosdelnorte.com:19360/telecomerciotv/telecomerciotv.m3
 https://canalesdominicanos.live/s.php?c=023&f=stream.m3u8
 #EXTINF:-1 tvg-id="Telemax.do@SD" tvg-logo="https://i.imgur.com/QvKmjvV.png" group-title="DOMINICANOS - Regionales",Telemax (Dominican Republic) (1080p) [Not 24/7]
 https://edge.essastream.com/telemax/tracks-v1a1/mono.m3u8
-#EXTINF:-1 tvg-id="TelemediosCanal8.do@SD" tvg-logo="https://i.imgur.com/xhEAw7z.png" group-title="DOMINICANOS - Regionales",Telemedios Canal 8 (720p) [Not 24/7]
-https://canalesdominicanos.live/s.php?c=008&f=stream.m3u8
 #EXTINF:-1 tvg-id="TelemicroInternacional.do@SD" tvg-logo="https://i.imgur.com/507tvMY.png" group-title="DOMINICANOS - Regionales",Telemicro Internacional (720p)
 http://45.228.234.60:8880/play/a05f/index.m3u8
 #EXTINF:-1 tvg-id="TelenewsTV.do@SD" tvg-logo="https://www.vivalivetv.com/public/files/shows/0/1/3878-294x165-FFFFFF.jpg" group-title="DOMINICANOS - Regionales",Telenews TV (1080p)

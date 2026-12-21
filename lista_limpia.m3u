@@ -9,6 +9,8 @@ https://cdn.protvradiostream.com/canal4rd-1/ngrp:canal4rd-1_all/playlist.m3u8
 https://tc13.johanecruzpolanco.workers.dev/live/telemicrocast_1080p/playlist.m3u8
 #EXTINF:-1 tvg-id="Antena7.do" tvg-logo="https://tvabierta.net/007.png" tvg-country="DO" group-title="DOMINICANOS",Antena 7
 https://ddycmnicl95kp.cloudfront.net/live/1odfmwd056bc/master.m3u8
+#EXTINF:-1 tvg-id="TelemediosCanal8.do" tvg-logo="https://tvabierta.net/008.png" tvg-country="DO" group-title="DOMINICANOS",Telemedios Canal 8
+https://tvabierta.net/dm/x9hvyy0.m3u8
 #EXTINF:-1 tvg-id="ColorVision.do" tvg-logo="https://tvabierta.net/009.png" tvg-country="DO" group-title="DOMINICANOS",Color Visión
 https://tc13.johanecruzpolanco.workers.dev/dm/colorvision.m3u8
 #EXTINF:-1 tvg-id="Teleantillas.do" tvg-logo="https://tvabierta.net/010.png" tvg-country="DO" group-title="DOMINICANOS",Teleantillas
@@ -112,7 +114,7 @@ https://edge.essastream.com/miavisiontv/index.m3u8
 #EXTINF:-1 tvg-id="Microvision10.do" tvg-logo="https://tvabierta.net/microvision.png" tvg-country="DO" group-title="DOMINICANOS",Microvisión 10
 https://streaming.telecablecentral.com.do/live/MicroHD/playlist.m3u8
 #EXTINF:-1 tvg-id="NexxoTV.do" tvg-logo="https://tvabierta.net/nexxotv.png" tvg-country="DO" group-title="DOMINICANOS",Nexxo TV
-https://5790d294af2dc.streamlock.net/Nexxo/Nexxo/playlist.m3u8
+https://edge.essastream.com/nexxontv/index.m3u8
 #EXTINF:-1 tvg-logo="https://tvabierta.net/noticiassin.jpg" tvg-country="DO" group-title="DOMINICANOS",Noticias SIN
 https://tc13.johanecruzpolanco.workers.dev/tva/noticiassin.m3u8
 #EXTINF:-1 tvg-id="OndaTV.do" tvg-logo="https://tvabierta.net/ondatv.png" tvg-country="DO" group-title="DOMINICANOS",Onda TV
@@ -327,6 +329,8 @@ https://tv.mediacp.eu:19360/cosmos/cosmos.m3u8
 https://canaletaplus.com:3922/live/cosmoslive.m3u8
 #EXTINF:-1 tvg-id="DW.de@Espanol" tvg-logo="https://i.imgur.com/8MRNFb9.png" group-title="Noticias",DW Espanol (1080p)
 https://dwamdstream104.akamaized.net/hls/live/2015530/dwstream104/master.m3u8
+#EXTINF:-1 tvg-id="ELatinAmerica.us@Andes" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/E%21_Logo_2012.svg/500px-E%21_Logo_2012.svg.png" group-title="Noticias",E! Latin America Andes (720p)
+https://streaming.onnethn.com/E_ENTERTAINMENT/playlist.m3u8
 #EXTINF:-1 tvg-id="EcotelTV.ec@SD" tvg-logo="https://i.imgur.com/pVlZUSV.png" group-title="Noticias",Ecotel TV (720p)
 https://ecoteltv.streamseguro.com:5443/LiveApp/streams/streaming.m3u8
 #EXTINF:-1 tvg-id="ElCentroTV.cl@SD" tvg-logo="https://i.imgur.com/2KqGHvA.png" group-title="Noticias",El Centro TV (720p)
@@ -4759,22 +4763,16 @@ https://tc13.johanecruzpolanco.workers.dev/pluto/es/6304f530440dc90007f514d3.m3u
 https://tc13.johanecruzpolanco.workers.dev/pluto/es/60c343007bcabe0007242aa6.m3u8
 #EXTINF:-1 tvg-id="68d566603d3a9580eb461251" tvg-logo="https://images.pluto.tv/channels/68d566603d3a9580eb461251/colorLogoPNG_1762199133146.png" tvg-country="ES" group-title="Pluto TV España",Paramount Network de Pluto TV
 https://tc13.johanecruzpolanco.workers.dev/pluto/es/68d566603d3a9580eb461251.m3u8
+#EXTINF:-1 tvg-id="69f8b5e9c2b638404fe8f818" tvg-logo="https://images.pluto.tv/channels/69f8b5e9c2b638404fe8f818/colorLogoPNG_1797002677613.png" tvg-country="ES" group-title="Pluto TV España",El último tema
+https://tc13.johanecruzpolanco.workers.dev/pluto/es/69f8b5e9c2b638404fe8f818.m3u8
 #EXTINF:-1 tvg-id="6ad9dde3e6621e77d3ec9527" tvg-logo="https://images.pluto.tv/channels/6ad9dde3e6621e77d3ec9527/colorLogoPNG_1796139552077.png" tvg-country="ES" group-title="Pluto TV España",Sobreviví
 https://tc13.johanecruzpolanco.workers.dev/pluto/es/6ad9dde3e6621e77d3ec9527.m3u8
 #EXTINF:-1 tvg-id="6ad9ddd83c78e938a8e73645" tvg-logo="https://images.pluto.tv/channels/6ad9ddd83c78e938a8e73645/colorLogoPNG_1795691392573.png" tvg-country="ES" group-title="Pluto TV España",Urgencias médicas de Pluto TV
 https://tc13.johanecruzpolanco.workers.dev/pluto/es/6ad9ddd83c78e938a8e73645.m3u8
-#EXTINF:-1 tvg-id="695fd9f0b7aaee65cc031463" tvg-logo="https://images.pluto.tv/channels/695fd9f0b7aaee65cc031463/colorLogoPNG_1794561074054.png" tvg-country="ES" group-title="Pluto TV España",Slam Dunk
-https://tc13.johanecruzpolanco.workers.dev/pluto/es/695fd9f0b7aaee65cc031463.m3u8
 #EXTINF:-1 tvg-id="650af01da1217e00091a90ce" tvg-logo="https://images.pluto.tv/channels/650af01da1217e00091a90ce/colorLogoPNG.png" tvg-country="ES" group-title="Pluto TV España",Doctor Who Christmas
 https://tc13.johanecruzpolanco.workers.dev/pluto/es/650af01da1217e00091a90ce.m3u8
 #EXTINF:-1 tvg-id="5f984b18dfe75800070e8645" tvg-logo="https://images.pluto.tv/channels/5f984b18dfe75800070e8645/colorLogoPNG.png" tvg-country="ES" group-title="Pluto TV España",Pluto TV Cine Navideño
 https://tc13.johanecruzpolanco.workers.dev/pluto/es/5f984b18dfe75800070e8645.m3u8
-#EXTINF:-1 tvg-id="6aacfeef90639e3b19441c57" tvg-logo="https://images.pluto.tv/channels/6aacfeef90639e3b19441c57/colorLogoPNG_1794574400602.png" tvg-country="ES" group-title="Pluto TV España",Chico de revista
-https://tc13.johanecruzpolanco.workers.dev/pluto/es/6aacfeef90639e3b19441c57.m3u8
-#EXTINF:-1 tvg-id="6aacff312714ce519250beb1" tvg-logo="https://images.pluto.tv/channels/6aacff312714ce519250beb1/colorLogoPNG_1794574330902.png" tvg-country="ES" group-title="Pluto TV España",Bienvenidos a la zona
-https://tc13.johanecruzpolanco.workers.dev/pluto/es/6aacff312714ce519250beb1.m3u8
-#EXTINF:-1 tvg-id="6aacfebd67b298a0f0a96c14" tvg-logo="https://images.pluto.tv/channels/6aacfebd67b298a0f0a96c14/colorLogoPNG_1794574475146.png" tvg-country="ES" group-title="Pluto TV España",Zona Rainpod
-https://tc13.johanecruzpolanco.workers.dev/pluto/es/6aacfebd67b298a0f0a96c14.m3u8
 #EXTINF:-1 tvg-id="5f1acba0d1f6340007db8843" tvg-logo="https://images.pluto.tv/channels/5f1acba0d1f6340007db8843/colorLogoPNG.png" tvg-country="ES" group-title="Pluto TV España",Los nuevos detectives
 https://tc13.johanecruzpolanco.workers.dev/pluto/es/5f1acba0d1f6340007db8843.m3u8
 #EXTINF:-1 tvg-id="64ddcbb14c5ed80008fad416" tvg-logo="https://images.pluto.tv/channels/64ddcbb14c5ed80008fad416/colorLogoPNG.png" tvg-country="ES" group-title="Pluto TV España",Crimen & Historia
@@ -4873,6 +4871,8 @@ https://tc13.johanecruzpolanco.workers.dev/pluto/es/629a066860ef810008267b70.m3u
 https://tc13.johanecruzpolanco.workers.dev/pluto/es/685a996c7c4f2ad40cb4f276.m3u8
 #EXTINF:-1 tvg-id="680ba8c3a48b3ead0db701cc" tvg-logo="https://images.pluto.tv/channels/680ba8c3a48b3ead0db701cc/colorLogoPNG_1758616347633.png" tvg-country="ES" group-title="Pluto TV España",Los caballeros del Zodiaco
 https://tc13.johanecruzpolanco.workers.dev/pluto/es/680ba8c3a48b3ead0db701cc.m3u8
+#EXTINF:-1 tvg-id="695fd9f0b7aaee65cc031463" tvg-logo="https://images.pluto.tv/channels/695fd9f0b7aaee65cc031463/colorLogoPNG_1794561074054.png" tvg-country="ES" group-title="Pluto TV España",Slam Dunk
+https://tc13.johanecruzpolanco.workers.dev/pluto/es/695fd9f0b7aaee65cc031463.m3u8
 #EXTINF:-1 tvg-id="632c6df43d2bc5000751f621" tvg-logo="https://images.pluto.tv/channels/632c6df43d2bc5000751f621/colorLogoPNG.png" tvg-country="ES" group-title="Pluto TV España",Inazuma Eleven
 https://tc13.johanecruzpolanco.workers.dev/pluto/es/632c6df43d2bc5000751f621.m3u8
 #EXTINF:-1 tvg-id="683457e5f59cc6a13212fce4" tvg-logo="https://images.pluto.tv/channels/683457e5f59cc6a13212fce4/colorLogoPNG_1754485275244.png" tvg-country="ES" group-title="Pluto TV España",Lupin
@@ -4885,7 +4885,7 @@ https://tc13.johanecruzpolanco.workers.dev/pluto/es/5f1abce155a03d0007718834.m3u
 https://tc13.johanecruzpolanco.workers.dev/pluto/es/68de3db35fc0afe85de0b843.m3u8
 #EXTINF:-1 tvg-id="5f28009b150b2500077766b8" tvg-logo="https://images.pluto.tv/channels/5f28009b150b2500077766b8/colorLogoPNG.png" tvg-country="ES" group-title="Pluto TV España",Vaya semanita
 https://tc13.johanecruzpolanco.workers.dev/pluto/es/5f28009b150b2500077766b8.m3u8
-#EXTINF:-1 tvg-id="63d7a8e5a9957100086bfc23" tvg-logo="https://images.pluto.tv/channels/63d7a8e5a9957100086bfc23/colorLogoPNG.png" tvg-country="ES" group-title="Pluto TV España",South Park Versión Original
+#EXTINF:-1 tvg-id="63d7a8e5a9957100086bfc23" tvg-logo="https://images.pluto.tv/channels/63d7a8e5a9957100086bfc23/colorLogoPNG_1797843147589.png" tvg-country="ES" group-title="Pluto TV España",South Park Versión Original
 https://tc13.johanecruzpolanco.workers.dev/pluto/es/63d7a8e5a9957100086bfc23.m3u8
 #EXTINF:-1 tvg-id="63eb9495a8b227000841bf64" tvg-logo="https://images.pluto.tv/channels/63eb9495a8b227000841bf64/colorLogoPNG.png" tvg-country="ES" group-title="Pluto TV España",MTV Vergüenza ajena
 https://tc13.johanecruzpolanco.workers.dev/pluto/es/63eb9495a8b227000841bf64.m3u8
@@ -4929,6 +4929,12 @@ https://tc13.johanecruzpolanco.workers.dev/pluto/es/609e7e423e9173000706a681.m3u
 https://tc13.johanecruzpolanco.workers.dev/pluto/es/6888928eb52fb742416673d2.m3u8
 #EXTINF:-1 tvg-id="688892172928933015abe479" tvg-logo="https://images.pluto.tv/channels/688892172928933015abe479/colorLogoPNG_1765806030713.png" tvg-country="ES" group-title="Pluto TV España",Barbie & Friends
 https://tc13.johanecruzpolanco.workers.dev/pluto/es/688892172928933015abe479.m3u8
+#EXTINF:-1 tvg-id="6aacfeef90639e3b19441c57" tvg-logo="https://images.pluto.tv/channels/6aacfeef90639e3b19441c57/colorLogoPNG_1794574400602.png" tvg-country="ES" group-title="Pluto TV España",Chico de revista
+https://tc13.johanecruzpolanco.workers.dev/pluto/es/6aacfeef90639e3b19441c57.m3u8
+#EXTINF:-1 tvg-id="6aacff312714ce519250beb1" tvg-logo="https://images.pluto.tv/channels/6aacff312714ce519250beb1/colorLogoPNG_1794574330902.png" tvg-country="ES" group-title="Pluto TV España",Bienvenidos a la zona
+https://tc13.johanecruzpolanco.workers.dev/pluto/es/6aacff312714ce519250beb1.m3u8
+#EXTINF:-1 tvg-id="6aacfebd67b298a0f0a96c14" tvg-logo="https://images.pluto.tv/channels/6aacfebd67b298a0f0a96c14/colorLogoPNG_1794574475146.png" tvg-country="ES" group-title="Pluto TV España",Zona Rainpod
+https://tc13.johanecruzpolanco.workers.dev/pluto/es/6aacfebd67b298a0f0a96c14.m3u8
 #EXTINF:-1 tvg-id="61922be835f3910007fc58f6" tvg-logo="https://images.pluto.tv/channels/61922be835f3910007fc58f6/colorLogoPNG.png" tvg-country="ES" group-title="Pluto TV España",En el punto de mira
 https://tc13.johanecruzpolanco.workers.dev/pluto/es/61922be835f3910007fc58f6.m3u8
 #EXTINF:-1 tvg-id="622f42b831233300078658cc" tvg-logo="https://images.pluto.tv/channels/622f42b831233300078658cc/colorLogoPNG.png" tvg-country="ES" group-title="Pluto TV España",Ciudadanos por el mundo
