@@ -1,4 +1,9 @@
-# Puente Dailymotion (Color Visión, Teleantillas, Telesistema 11, Coral 39)
+# Puente Dailymotion (Teleantillas, Telesistema 11, Coral 39)
+
+> Desde el 21/12/2026 **Color Visión ya no usa el TV**: tvabierta la publica en
+> `https://tvabierta.net/dm/x7gy059.m3u8` y el Worker la pasa a MPEG-TS (`/ts/`).
+> Si tvabierta vuelve a publicar Teleantillas o Telesistema, `build_list.py --check`
+> prueba ese enlace y lo usa en lugar de este puente.
 
 Estos canales solo están 24/7 en Dailymotion, que exige que la resolución
 (metadata + cdndirector) salga de una IP residencial de RD y entrega HLS v7

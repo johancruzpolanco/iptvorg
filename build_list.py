@@ -44,6 +44,7 @@ import hmac
 import json
 import os
 import re
+import socket
 import sys
 import time
 import unicodedata
@@ -150,12 +151,26 @@ XUMO_VERIFICADOS = {
     "Cine Romántico": ("Cine Romántico", "Movies"),
 }
 
+# Canales en espanol de Vizio y TCL verificados con video real desde RD.
+VIZIO_URL = "https://www.apsattv.com/vizio.m3u"
+VIZIO_VERIFICADOS = {
+    "Aqui y Ahora": ("Aquí y Ahora", "News"),
+    "Grandes Parejas": ("ViX Grandes Parejas", "Series"),
+    "La Fea Más Bella": ("La Fea Más Bella", "Series"),
+    "Todo Novelas Más Pasiones": ("Todo Novelas Más Pasiones", "Series"),
+    "Sony One Dramon": ("Sony One Novelas", "Series"),
+    "Shark Tank Latino": ("Shark Tank México", "Entertainment"),
+}
+TCL_URL = "https://www.apsattv.com/tcl.m3u"
+TCL_VERIFICADOS = {
+    "Love the Planet Spanish -TCL (Geo)": ("Love the Planet", "Documentary"),
+}
+
 # Guias de programacion (EPG XMLTV) para RD, Pluto (MX/AR/CL/ES), Samsung (US/ES) y TDT.
 EPG_URLS = [
     "https://iptv-epg.org/files/epg-do.xml.gz",
     "https://i.mjh.nz/PlutoTV/mx.xml.gz",
     "https://i.mjh.nz/PlutoTV/ar.xml.gz",
-    "https://i.mjh.nz/PlutoTV/cl.xml.gz",
     "https://i.mjh.nz/PlutoTV/es.xml.gz",
     "https://i.mjh.nz/SamsungTVPlus/us.xml.gz",
     "https://i.mjh.nz/SamsungTVPlus/es.xml.gz",
@@ -171,6 +186,8 @@ PROXY_KEY = os.environ.get("PROXY_KEY", "")
 CLIENT_KEY = os.environ.get("CLIENT_KEY", "").strip()
 
 TVA_HLS_RX = re.compile(r"^https://hls\.tvabierta\.net/hls/([A-Za-z0-9_-]+)\.m3u8$")
+TVA_DM_RX = re.compile(r"^https://tvabierta\.net/dm/(x[0-9a-z]{4,8})\.m3u8$")
+WORKER_TS_RX = re.compile(r"/ts/(x[0-9a-z]{4,8})\.m3u8$")
 WORKER_TVA_RX = re.compile(r"/tva/([A-Za-z0-9_-]+)\.m3u8$")
 UNIVISION_CDN_RX = re.compile(r"^https://streaming-live-fcdn\.api\.prd\.univisionnow\.com/(.+)$")
 WORKER_UNI_RX = re.compile(r"/univision/(.+)$")
@@ -189,9 +206,16 @@ def effective_proxy(base, client_key=""):
 
 
 def tva_bridge_url(url, proxy):
-    """hls.tvabierta.net/hls/<x>.m3u8 -> <proxy>/tva/<x>.m3u8, o None si no aplica."""
+    """
+    hls.tvabierta.net/hls/<x>.m3u8 -> <proxy>/tva/<x>.m3u8
+    tvabierta.net/dm/<x>.m3u8      -> <proxy>/ts/<x>.m3u8 (el Worker lo pasa a MPEG-TS)
+    o None si no aplica.
+    """
     if not proxy:
         return None
+    m = TVA_DM_RX.match(url or "")
+    if m:
+        return "%s/ts/%s.m3u8" % (proxy, m.group(1))
     m = TVA_HLS_RX.match(url or "")
     return "%s/tva/%s.m3u8" % (proxy, m.group(1)) if m else None
 
@@ -257,6 +281,7 @@ CHANNELS = [
         "tvg_id": "ColorVision.do",
         "url": "https://hls.tvabierta.net/hls/009.m3u8",
         "proxy_path": "/dm/colorvision.m3u8",
+        "ya_en_tva": True,
         "sin_alternativas": True,
         "enlaces_api": ["https://cdn4.wind.do/streams/colorvision/colorvision_master.m3u8"],
         "logo": "https://tvabierta.net/009.png",
@@ -291,8 +316,12 @@ CHANNELS = [
         "number": 4,
         "api_name": "rtvd",
         "tvg_id": "RTVD4.do",
-        "url": "https://cdn.protvradiostream.com/canal4rd-1/ngrp:canal4rd-1_all/playlist.m3u8",
-        "alternatives": ["https://hls.tvabierta.net/hls/004.m3u8"],
+        # 720p fijo: el master anuncia primero 1080p a 22 Mbps y el servidor no da abasto.
+        "url": "https://cdn.protvradiostream.com/canal4rd-1/canal4rd-1_720p/playlist.m3u8",
+        "alternatives": [
+            "https://cdn.protvradiostream.com/canal4rd-1/ngrp:canal4rd-1_all/playlist.m3u8",
+            "https://hls.tvabierta.net/hls/004.m3u8",
+        ],
         "logo": "https://tvabierta.net/004.png",
     },
     {
@@ -549,6 +578,14 @@ CANALES_EXTRA = [
 ]
 
 RESPALDOS = [
+    {
+        "name": "Telemedios Canal 8",
+        "number": 8,
+        "api_name": "telemedios",
+        "tvg_id": "Telemedios.do",
+        "url": "https://hls.tvabierta.net/hls/008.m3u8",
+        "logo": "https://tvabierta.net/008.png",
+    },
     {
         "name": "Teleuniverso 29",
         "number": 29,
@@ -866,7 +903,13 @@ def clave_enlace(url):
     m_tva = TVA_HLS_RX.match(limpia)
     if m_tva:
         return "tvabierta.net/hls/%s.m3u8" % m_tva.group(1).lower()
+    m_dm = TVA_DM_RX.match(limpia)
+    if m_dm:
+        return "tvabierta.net/dm/%s.m3u8" % m_dm.group(1)
     partes = urllib.parse.urlsplit(limpia)
+    m_ts = WORKER_TS_RX.search(partes.path or "")
+    if m_ts:
+        return "tvabierta.net/dm/%s.m3u8" % m_ts.group(1)
     m_wtva = WORKER_TVA_RX.search(partes.path or "")
     if m_wtva:
         return "tvabierta.net/hls/%s.m3u8" % m_wtva.group(1).lower()
@@ -958,6 +1001,7 @@ def cargar_canales(data, proxy=""):
                        + c.get("enlaces_api", [])}
     respaldos = {clave_nombre(c["api_name"]): c for c in RESPALDOS}
     canales = [dict(c) for c in CHANNELS]
+    por_clave = {clave_nombre(c["api_name"]): c for c in canales if c.get("api_name")}
     radios = []
 
     for c in canales:
@@ -979,6 +1023,12 @@ def cargar_canales(data, proxy=""):
             continue
         clave = clave_nombre(nombre)
         if clave in propios or clave_enlace(stream) in enlaces_propios:
+            # Si tvabierta vuelve a publicar un canal que hoy depende del TV, --check
+            # lo prueba y, si da video, se usa ese enlace en vez del puente.
+            propio = por_clave.get(clave)
+            puente = tva_bridge_url(stream, proxy)
+            if propio and puente and propio.get("sin_alternativas") and not propio.get("ya_en_tva"):
+                propio["candidato"] = puente
             continue
         if clave in NO_DOMINICANOS:
             continue
@@ -1275,7 +1325,13 @@ def cargar_pluto(proxy):
 
     regiones = data.get("regions", {})
     latam = {}
+    canada = set(regiones.get("ca", {}).get("channels", {}))
     for i, region in enumerate(PLUTO_REGIONES_LATAM):
+        ids = set(regiones.get(region, {}).get("channels", {}))
+        if ids and len(ids & canada) > len(ids) / 2:
+            # La fuente rellena "cl" con la parrilla de Canada (en ingles).
+            warn("Pluto %s trae la parrilla de Canada; se omite" % region)
+            continue
         for cid, c in regiones.get(region, {}).get("channels", {}).items():
             if re.match(r"^[0-9a-f]{24}$", cid) and cid not in latam:
                 latam[cid] = (i, c.get("chno") or 9999, region, c)
@@ -1385,21 +1441,26 @@ def limpiar_macros_ssai(url):
 
 
 def cargar_xumo_hispanos():
-    """Importa los canales hispanos sin DRM verificados de Xumo Play (Caso Cerrado, America TeVe...)."""
+    """Canales hispanos sin DRM verificados de Xumo Play (Caso Cerrado, America TeVe...)."""
+    return cargar_verificados("Xumo", XUMO_URL, XUMO_VERIFICADOS)
+
+
+def cargar_verificados(fuente, lista, verificados):
+    """Importa de una lista de apsattv solo los canales verificados a mano."""
     try:
-        text = http_get(XUMO_URL, timeout=45).decode("utf-8", "replace")
+        text = http_get(lista, timeout=45).decode("utf-8", "replace")
     except RuntimeError as e:
-        warn("no se pudo descargar Xumo (%s); se sigue sin ella" % e)
+        warn("no se pudo descargar %s (%s); se sigue sin ella" % (fuente, e))
         return []
     salida = []
     for b in parse_blocks(text)[1]:
         nombre_orig = extinf_nombre(b[0])
-        if nombre_orig not in XUMO_VERIFICADOS:
+        if nombre_orig not in verificados:
             continue
         url = limpiar_macros_ssai(block_url(b))
         if not url.startswith(("http://", "https://")):
             continue
-        nombre_limpio, cat = XUMO_VERIFICADOS[nombre_orig]
+        nombre_limpio, cat = verificados[nombre_orig]
         logo = extinf_attr(b[0], "tvg-logo")
         salida.append(bloque(nombre_limpio, url, cat, logo, "", "us"))
     return salida
@@ -1524,6 +1585,9 @@ def con_grupo(extinf, grupo):
                   extinf, count=1)
 
 
+PROPIOS_PRIMERO = set()  # clave_enlace de CANALES_EXTRA, van primero en su grupo
+
+
 def agrupar(blocks):
     """
     Agrupa los bloques internacionales en espanol. Los canales .do que no estaban
@@ -1553,7 +1617,7 @@ def agrupar(blocks):
         return OTROS_PAISES
 
     paises = sorted({nombre_pais(cc) for g, cc, _ in clasificados if g == GENERALES},
-                    key=lambda p: (p == OTROS_PAISES, p))
+                    key=lambda p: (p == OTROS_PAISES, p == PAISES["es"], p))
     orden = ORDEN_GRUPOS + ["%s - %s" % (GENERALES, p) for p in paises]
 
     salida = {g: [] for g in orden}
@@ -1561,6 +1625,15 @@ def agrupar(blocks):
         if grupo == GENERALES:
             grupo = "%s - %s" % (GENERALES, nombre_pais(cc))
         salida.setdefault(grupo, []).append([con_grupo(block[0], grupo)] + block[1:])
+
+    # Dentro de cada grupo: primero los canales propios, luego America y al final
+    # Espana, cada parte por orden alfabetico.
+    def orden_canal(b):
+        propio = clave_enlace(block_url(b)) in PROPIOS_PRIMERO
+        return (not propio, not propio and pais(b[0]) == "es",
+                "" if propio else clave_nombre(extinf_nombre(b[0])))
+    for lista in salida.values():
+        lista.sort(key=orden_canal)
 
     bloques = [b for g in salida for b in salida[g]]
     conteo = {}
@@ -1758,13 +1831,21 @@ def enriquecer_y_alternativa(ch, block, proxy, key):
 
 
 def check_with_alternatives(channel):
+    if channel.get("candidato"):
+        ok, msg = check_stream({"name": channel["name"], "url": channel["candidato"]})
+        if ok:
+            warn("%s: tvabierta lo publica de nuevo; se usa %s"
+                 % (channel["name"], channel["candidato"]))
+            channel["url"] = channel["candidato"]
+            return True, msg + " desde tvabierta"
+    if channel.get("sin_alternativas"):
+        # Enlace fijo: se publica siempre, asi que probarlo solo encenderia el TV.
+        return True, "enlace fijo, no se prueba"
     ok, msg = check_stream(channel)
     if ok:
         return ok, msg
     if channel.get("ignorar_403") and "HTTP 403" in msg:
         return True, "sin verificar (%s: bloqueo a GitHub, se publica igual)" % msg
-    if channel.get("sin_alternativas"):
-        return True, "sin verificar (%s; fijo, se publica igual)" % msg
     for alt in channel.get("alternatives", []):
         ok_alt, msg_alt = check_stream({"name": channel["name"], "url": alt})
         if ok_alt:
@@ -1790,6 +1871,86 @@ def run_checks(canales):
     fallos = len(canales) - len(ok)
     log("  -> %d OK, %d con fallos\n" % (len(ok), fallos))
     return ok, filas, fallos
+
+
+# ----------------------------------------------------------------------
+# Enlaces muertos (memoria entre ejecuciones)
+# ----------------------------------------------------------------------
+#
+# estado_enlaces.json guarda:
+#   caidos:       enlace -> revisiones seguidas sin existir (404/410, dominio
+#                 inexistente o conexion rechazada). Con FALLOS_PARA_QUITAR se
+#                 omite; se sigue revisando y vuelve solo cuando responde.
+#   bloqueados_rd: enlaces que dan 403 desde RD (comprobado a mano dos veces).
+#                 Solo se quitan de lista_limpia.m3u.
+# Un 403, un 5xx o una espera agotada NO cuentan como caido: GitHub esta en
+# EE.UU. y muchos canales solo se abren en su pais.
+
+ESTADO_FILE = "estado_enlaces.json"
+FALLOS_PARA_QUITAR = 2
+REVISION_HILOS = 48
+REVISION_PLAZO = 240
+
+
+def clave_estado(url):
+    return clave_enlace(url).split("?", 1)[0]
+
+
+def leer_estado(ruta):
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            d = json.load(f)
+        return dict(d.get("caidos") or {}), set(d.get("bloqueados_rd") or [])
+    except (OSError, ValueError, AttributeError):
+        return {}, set()
+
+
+def sondear(url):
+    """'ok', 'caido' (seguro que no existe) o 'duda'. Mira el playlist y su variante."""
+    try:
+        for _ in range(2):
+            req = urllib.request.Request(url, headers={"User-Agent": BROWSER_UA})
+            with urllib.request.urlopen(req, timeout=8) as r:
+                texto = leer(r, 65536, 8).decode("utf-8", "replace")
+                base = r.geturl()
+            variante = extraer_variante_master(texto)
+            if variante is None:
+                return "ok"
+            url = urllib.parse.urljoin(base, variante)
+        return "ok"
+    except urllib.error.HTTPError as e:
+        return "caido" if e.code in (404, 410) else "duda"
+    except urllib.error.URLError as e:
+        r = e.reason
+        no_existe = isinstance(r, socket.gaierror) and r.errno in (socket.EAI_NONAME, 11001)
+        return "caido" if no_existe or isinstance(r, ConnectionRefusedError) else "duda"
+    except Exception:  # noqa: BLE001
+        return "duda"
+
+
+def revisar_caidos(urls, caidos):
+    """Actualiza el recuento de fallos seguidos. Devuelve el nuevo dict 'caidos'."""
+    unicos = {clave_estado(u): u for u in urls}
+    fin = time.monotonic() + REVISION_PLAZO
+
+    def uno(par):
+        return par[0], (sondear(par[1]) if time.monotonic() < fin else "duda")
+
+    with ThreadPoolExecutor(max_workers=REVISION_HILOS) as pool:
+        res = dict(pool.map(uno, unicos.items()))
+    malos = [k for k, v in res.items() if v == "caido"]
+    log("Revision de enlaces: %d revisados, %d no existen, %d sin confirmar"
+        % (len(res), len(malos), sum(v == "duda" for v in res.values())))
+    if len(malos) > len(res) * 0.25:
+        warn("demasiados enlaces caidos a la vez: parece un fallo de red, no se toca el estado")
+        return caidos
+    nuevo = {}
+    for k, v in res.items():
+        if v == "caido":
+            nuevo[k] = min(FALLOS_PARA_QUITAR, caidos.get(k, 0) + 1)
+        elif v == "duda" and k in caidos:
+            nuevo[k] = caidos[k]
+    return nuevo
 
 
 # ----------------------------------------------------------------------
@@ -1882,6 +2043,7 @@ def main():
             if args.drop_broken:
                 extras = ok_ex
         extras_bloques = [bloque_extra(c) for c in extras]
+        PROPIOS_PRIMERO.update(clave_enlace(block_url(b)) for b in extras_bloques)
 
         tdt_items = cargar_tdtchannels()
         tdt_bloques = [b for b, _ in tdt_items]
@@ -1891,6 +2053,8 @@ def main():
             ("Extra", extras_bloques),
             ("Xumo (hispanos)", cargar_xumo_hispanos()),
             ("LG Channels (hispanos)", cargar_lg_hispanos()),
+            ("Vizio (hispanos)", cargar_verificados("Vizio", VIZIO_URL, VIZIO_VERIFICADOS)),
+            ("TCL (hispanos)", cargar_verificados("TCL", TCL_URL, TCL_VERIFICADOS)),
             ("iptv-org (spa)", parse_blocks(text_spa)[1]),
             ("iptv-org (do/pr)", iptv_paises),
             ("TDTChannels", tdt_bloques),
@@ -1952,6 +2116,30 @@ def main():
         if args.drop_broken:
             canales = ok_rd
 
+    ruta_estado = os.path.join(os.path.dirname(os.path.abspath(args.output)), ESTADO_FILE)
+    caidos, bloqueados_rd = leer_estado(ruta_estado)
+    fijos = {clave_estado(ch["url"]) for ch in canales if ch.get("proxy_path")}
+    if args.check and not args.no_base:
+        caidos = revisar_caidos(
+            [ch["url"] for ch in canales if not ch.get("proxy_path")]
+            + [block_url(b) for b in rd_regionales + base], caidos)
+        try:
+            with open(ruta_estado, "w", encoding="utf-8", newline="\n") as f:
+                json.dump({"caidos": dict(sorted(caidos.items())),
+                           "bloqueados_rd": sorted(bloqueados_rd)}, f, indent=0, ensure_ascii=False)
+                f.write("\n")
+        except OSError as e:
+            warn("no se pudo guardar %s: %s" % (ESTADO_FILE, e))
+    fuera = {k for k, n in caidos.items() if n >= FALLOS_PARA_QUITAR} - fijos
+
+    def vivos(bloques):
+        return [b for b in bloques if clave_estado(block_url(b)) not in fuera]
+
+    antes = len(canales) + len(rd_regionales) + len(base)
+    canales = [ch for ch in canales if clave_estado(ch["url"]) not in fuera]
+    rd_regionales, base = vivos(rd_regionales), vivos(base)
+    log("Omitidos por no existir: %d" % (antes - len(canales) - len(rd_regionales) - len(base)))
+
     bloques_dom = [build_block(ch, GROUP) for ch in canales]
     bloques_rad = [build_block(ch, GROUP_RADIOS_RD) for ch in radios_rd]
     bloques_fast = pluto_latam + pluto_es + samsung + rakuten
@@ -1969,13 +2157,12 @@ def main():
             base_dir = os.path.dirname(destino)
 
             # 1. lista_limpia.m3u: conserva DOMINICANOS y Radios RD integros, limpia el resto
-            bloques_limpios = (
-                bloques_dom
-                + [b for b in rd_regionales if es_bloque_limpio(b)]
-                + bloques_rad
-                + [b for b in base if es_bloque_limpio(b)]
-                + [b for b in bloques_fast if es_bloque_limpio(b)]
-            )
+            def limpios(bloques):
+                return [b for b in bloques if es_bloque_limpio(b)
+                        and clave_estado(block_url(b)) not in bloqueados_rd]
+
+            bloques_limpios = (bloques_dom + limpios(rd_regionales) + bloques_rad
+                               + limpios(base) + limpios(bloques_fast))
             ruta_limpia = os.path.join(base_dir, CLEAN_OUTPUT)
             escribir_m3u(ruta_limpia, [l for b in bloques_limpios for l in b], epg_principal, proxy)
             ediciones_generadas.append((CLEAN_OUTPUT, len(bloques_limpios)))

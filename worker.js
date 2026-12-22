@@ -26,7 +26,11 @@
  *      Genera y cachea tokens de boot.pluto.tv por region (mx/ar/cl LATAM,
  *      es Espana, us EE.UU.) usando X-Forwarded-For regional y redirige (302)
  *      al stitcher oficial para que el video no gaste peticiones del Worker.
- *   6. Proteccion opcional de cuota (/k/<CLIENT_KEY>/...):
+ *   6. /ts/<id>.m3u8 (y /dm/colorvision.m3u8)
+ *      Canales que tvabierta publica en fMP4 con audio aparte
+ *      (tvabierta.net/dm/<id>.m3u8): el Worker los pasa a HLS v3 MPEG-TS sin
+ *      recodificar, para que IPTV Smarters los reproduzca bien y sin usar el TV.
+ *   7. Proteccion opcional de cuota (/k/<CLIENT_KEY>/...):
  *      Si defines el secreto CLIENT_KEY en Cloudflare, el Worker exige ese
  *      prefijo en todas las rutas para que terceros no consuman tus 100k req/dia.
  *      Si CLIENT_KEY no esta definido, todas las rutas funcionan abiertas igual
@@ -96,6 +100,13 @@ const TVA_MODE_TTL_MS = 10 * 60 * 1000;
 const TVA_ROUTE = /^\/tva\/([A-Za-z0-9_-]+)\.m3u8$/;
 const DM_ROUTE = /^\/dm\/([a-z0-9_-]+)(?:\/(video|audio|v\d+))?\.m3u8$/;
 const TVA_CANAL_PATH_RX = /^\/video\/canales\/([A-Za-z0-9_-]+)\//;
+
+// --- tvabierta /dm/ (fMP4 -> MPEG-TS en el Worker) ---
+const TVD_BASE = "https://tvabierta.net/dm/";
+const TVD_ROUTE =
+  /^\/ts\/(x[0-9a-z]{4,8})(?:\.m3u8|\/(\d{3,4})\/(?:index\.m3u8|(\d{1,10})-(\d)-(\d{1,10})-(\d)\.ts))$/;
+// Canales de /dm/ que ya no necesitan el TV: tvabierta los publica en abierto.
+const TVD_CHANNELS = { colorvision: "x7gy059" };
 
 // IPs bloqueadas por abuso de cuota y bloqueo de bots VLC fuera de RD.
 const BLOQUEADAS = new Set([
@@ -193,7 +204,8 @@ export default {
           "  Telemicro:      " + baseSelf + "/live/telecentrocast_1080p/playlist.m3u8\n" +
           "  Univision 41:   " + baseSelf + "/univision/wxtv/wxtv.isml/hls/wxtv.m3u8\n" +
           "  tvabierta:      " + baseSelf + "/tva/011.m3u8  (estado: " + baseSelf + "/tva/estado)\n" +
-          "  Dailymotion:    " + baseSelf + "/dm/colorvision.m3u8  (estado: " + baseSelf + "/dm/estado) -> " +
+          "  Color Vision:   " + baseSelf + "/dm/colorvision.m3u8  (tvabierta, sin TV)\n" +
+          "  Puente del TV:  " + baseSelf + "/dm/teleantillas.m3u8  (estado: " + baseSelf + "/dm/estado) -> " +
           (dmBridge ? "TV registrado" : "INACTIVO (el TV no ha registrado su tunel)") + "\n" +
           "  Pluto TV:       " + baseSelf + "/pluto/mx/<id>.m3u8\n" +
           "  Cabeceras /h/:  " +
@@ -210,9 +222,10 @@ export default {
       return servePlaylistFile(request, listName, key, baseSelf, ctx);
     }
 
-    // Color Vision, Teleantillas, Telesistema 11 (y Coral 39): el TV en RD los
-    // remuxea; aqui solo se entrega un master minimo que apunta a su tunel, asi
-    // que cuesta 1 peticion por cada vez que se abre el canal.
+    // Teleantillas, Telesistema 11 y Coral 39: el TV en RD los remuxea; aqui solo
+    // se entrega un master minimo que apunta a su tunel, asi que cuesta 1 peticion
+    // por cada vez que se abre el canal. Color Vision sale solo de tvabierta (/ts/)
+    // y no usa el TV: si tvabierta falla, responde 502.
     if (pathname === "/teleantillas/playlist.m3u8") {
       return dmMaster("teleantillas", "", env, ctx);
     }
@@ -221,7 +234,27 @@ export default {
     }
     const dm = pathname.match(DM_ROUTE);
     if (dm) {
+      if (!dm[2] && Object.hasOwn(TVD_CHANNELS, dm[1])) {
+        try {
+          return await tvdOpen(TVD_CHANNELS[dm[1]], baseSelf);
+        } catch (err) {
+          return new Response("tvabierta /dm/: " + err.message, { status: 502, headers: CORS });
+        }
+      }
       return dmMaster(dm[1], dm[2] || "", env, ctx);
+    }
+
+    const tvd = pathname.match(TVD_ROUTE);
+    if (tvd) {
+      try {
+        if (!tvd[2]) return await tvdOpen(tvd[1], baseSelf);
+        if (!tvd[3]) return await tvdIndex(tvd[1], +tvd[2]);
+        return await tvdSegment(
+          request, tvd[1], +tvd[2], tvd.slice(3, 7).map(Number), rawUrl.searchParams, ctx
+        );
+      } catch (err) {
+        return new Response("tvabierta /dm/: " + err.message, { status: 502, headers: CORS });
+      }
     }
 
     const hdr = pathname.match(HDR_ROUTE);
@@ -1006,6 +1039,15 @@ async function tvaStatus() {
   } catch (err) {
     lines.push("  [secure]  FALLO en 020: " + err.message);
   }
+  for (const [slug, id] of Object.entries(TVD_CHANNELS)) {
+    try {
+      const height = await tvdBestHeight(id);
+      await tvdTracks(id, height);
+      lines.push("  [dm->ts]  " + slug + " (" + id + ") -> " + height + "p en vivo, sin TV");
+    } catch (err) {
+      lines.push("  [dm->ts]  FALLO en " + slug + ": " + err.message);
+    }
+  }
   if (tvaModes.size) {
     lines.push("\nCanales resueltos en este nodo:");
     for (const [id, m] of tvaModes) {
@@ -1020,6 +1062,589 @@ async function tvaStatus() {
       ...CORS,
     },
   });
+}
+
+// ---------------------------------------------------------------------------
+// tvabierta /dm/: fMP4 (audio y video separados) -> HLS v3 MPEG-TS, sin TV
+// ---------------------------------------------------------------------------
+//
+// tvabierta publica algunos canales (hoy Color Vision y Telemedios) como
+// https://tvabierta.net/dm/<id>.m3u8, en fMP4 con el audio en otra pista.
+// IjkPlayer (IPTV Smarters) reproduce mal ese formato, asi que aqui se juntan
+// las dos pistas en trozos MPEG-TS de ~6 s. No se recodifica: solo se cambia el
+// envoltorio. Cada trozo se calcula con sus numeros, sin guardar estado, y
+// queda en la cache del borde para los demas que vean el mismo canal.
+
+const tvdPlaylists = new Map(); // url -> { at, text }
+const tvdInits = new Map(); // url -> { at, info }
+const TVD_PLAYLIST_TTL_MS = 2000;
+const TVD_INIT_TTL_MS = 10 * 60 * 1000;
+const TVD_MAX_AGE_S = 90; // playlist mas viejo que esto = senal congelada
+const TVD_GROUP_S = 6; // duracion buscada de cada .ts
+const TVD_LIST = 5; // trozos anunciados
+const TVD_TIMEOUT_MS = 8000;
+
+async function tvdFetch(path, ttl) {
+  const r = await fetch(TVD_BASE + path, {
+    headers: { "User-Agent": USER_AGENT, Accept: "*/*" },
+    signal: AbortSignal.timeout(TVD_TIMEOUT_MS),
+    ...(ttl ? { cf: { cacheTtl: ttl, cacheEverything: true } } : {}),
+  });
+  if (!r.ok) {
+    if (r.body) await r.body.cancel();
+    throw new Error(path.split("?")[0] + ": HTTP " + r.status);
+  }
+  return r;
+}
+
+async function tvdText(path) {
+  const hit = tvdPlaylists.get(path);
+  if (hit && Date.now() - hit.at < TVD_PLAYLIST_TTL_MS) return hit.text;
+  const text = await (await tvdFetch(path)).text();
+  if (!text.trimStart().startsWith("#EXTM3U")) throw new Error(path + ": no es un M3U8");
+  if (tvdPlaylists.size > 50) tvdPlaylists.clear();
+  tvdPlaylists.set(path, { at: Date.now(), text });
+  return text;
+}
+
+/** Mejor calidad de video (hasta 720p) anunciada en el master. */
+async function tvdBestHeight(id) {
+  const text = await tvdText(id + ".m3u8");
+  const heights = [...text.matchAll(/live-h264-(\d+)\.m3u8/g)].map((m) => +m[1]);
+  const ok = heights.filter((h) => h <= 720);
+  const best = Math.max(...(ok.length ? ok : heights));
+  if (!Number.isFinite(best)) throw new Error(id + ": master sin video h264");
+  return best;
+}
+
+/** Trozos { n, dur, pdt } de una pista y el parametro startdate de su emision. */
+function tvdParse(text, track) {
+  const rx = new RegExp("^media-" + track + "-(\\d+)\\.m4s(?:\\?startdate=([^&\\s]+))?$");
+  const segs = [];
+  let dur = 0;
+  let pdt = NaN;
+  let start = "";
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (line.startsWith("#EXTINF:")) dur = parseFloat(line.slice(8));
+    else if (line.startsWith("#EXT-X-PROGRAM-DATE-TIME:")) {
+      pdt = Date.parse(line.slice(25).replace(/([+-]\d\d)(\d\d)$/, "$1:$2"));
+    } else if (line && line[0] !== "#") {
+      const m = line.match(rx);
+      if (!m) throw new Error("trozo con nombre desconocido: " + line.slice(0, 60));
+      start = m[2] || "";
+      segs.push({ n: +m[1], dur, pdt });
+      pdt = NaN;
+    }
+  }
+  if (!segs.length) throw new Error("playlist de " + track + " vacio");
+  return { segs, start };
+}
+
+async function tvdTracks(id, height) {
+  const [v, a] = await Promise.all([
+    tvdText(id + "/live-h264-" + height + ".m3u8"),
+    tvdText(id + "/live-aac-128.m3u8"),
+  ]);
+  const video = tvdParse(v, "h264-" + height);
+  const audio = tvdParse(a, "aac-128");
+  const last = video.segs[video.segs.length - 1];
+  if (Number.isFinite(last.pdt) && Date.now() - last.pdt > TVD_MAX_AGE_S * 1000) {
+    throw new Error("senal congelada en el origen");
+  }
+  return { video, audio };
+}
+
+/** Rellena las horas que falten sumando duraciones desde el trozo anterior. */
+function tvdTimes(segs) {
+  for (let i = 1; i < segs.length; i++) {
+    if (!Number.isFinite(segs[i].pdt)) segs[i].pdt = segs[i - 1].pdt + segs[i - 1].dur * 1000;
+  }
+  if (!segs.every((s) => Number.isFinite(s.pdt))) throw new Error("playlist sin hora de emision");
+}
+
+function tvdMaster(id, height, baseSelf) {
+  const bw = height >= 720 ? 2600000 : height >= 480 ? 1700000 : 900000;
+  const res = { 720: "1280x720", 480: "848x477", 240: "320x180" }[height];
+  return playlistResponse(
+    "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-STREAM-INF:BANDWIDTH=" + bw +
+      (res ? ",RESOLUTION=" + res : "") + "\n" +
+      baseSelf + "/ts/" + id + "/" + height + "/index.m3u8\n"
+  );
+}
+
+/** Abre el canal: comprueba que la senal este viva y devuelve el master. */
+async function tvdOpen(id, baseSelf) {
+  const height = await tvdBestHeight(id);
+  await tvdTracks(id, height);
+  return tvdMaster(id, height, baseSelf);
+}
+
+async function tvdIndex(id, height) {
+  const { video, audio } = await tvdTracks(id, height);
+  tvdTimes(video.segs);
+  tvdTimes(audio.segs);
+  const size = Math.min(4, Math.max(1, Math.round(TVD_GROUP_S / video.segs[video.segs.length - 1].dur)));
+  const groups = new Map();
+  for (const s of video.segs) {
+    const g = Math.floor(s.n / size);
+    if (!groups.has(g)) groups.set(g, []);
+    groups.get(g).push(s);
+  }
+  // Las pistas llevan numeracion y duracion propias: cada trozo de audio va con
+  // el grupo de video en cuya franja horaria empieza (con 0,25 s de margen), asi
+  // ninguno se repite ni se pierde.
+  const lastAudio = audio.segs[audio.segs.length - 1];
+  const audioEnd = lastAudio.pdt + lastAudio.dur * 1000;
+  const full = [];
+  for (const [g, segs] of groups) {
+    if (segs.length !== size) continue;
+    const from = segs[0].pdt - 250;
+    const dur = segs.reduce((n, s) => n + s.dur, 0);
+    const to = from + dur * 1000;
+    const a = audio.segs.filter((s) => s.pdt >= from && s.pdt < to);
+    if (!a.length || a.length > 9 || a[0].pdt > from + 3500 || audioEnd < to) continue;
+    full.push({ g, dur, v: segs[0].n, a: a[0].n, na: a.length });
+  }
+  full.sort((x, y) => x.g - y.g);
+  // Solo el tramo final sin huecos.
+  let from = full.length - 1;
+  while (from > 0 && full[from - 1].g === full[from].g - 1) from--;
+  const list = full.slice(Math.max(from, full.length - TVD_LIST));
+  if (!list.length) throw new Error("sin trozos completos");
+  const q = video.start || audio.start ? "?v=" + video.start + "&a=" + audio.start : "";
+  const out = [
+    "#EXTM3U",
+    "#EXT-X-VERSION:3",
+    "#EXT-X-TARGETDURATION:" + Math.ceil(Math.max(...list.map((x) => x.dur))),
+    "#EXT-X-MEDIA-SEQUENCE:" + list[0].g,
+  ];
+  for (const x of list) {
+    out.push("#EXTINF:" + x.dur.toFixed(3) + ",");
+    out.push([x.v, size, x.a, x.na].join("-") + ".ts" + q);
+  }
+  return playlistResponse(out.join("\n") + "\n");
+}
+
+async function tvdInit(path, parse) {
+  const hit = tvdInits.get(path);
+  if (hit && Date.now() - hit.at < TVD_INIT_TTL_MS) return hit.info;
+  const info = parse(new Uint8Array(await (await tvdFetch(path, 300)).arrayBuffer()));
+  if (tvdInits.size > 50) tvdInits.clear();
+  tvdInits.set(path, { at: Date.now(), info });
+  return info;
+}
+
+async function tvdSegment(request, id, height, [first, count, firstAudio, audioCount], params, ctx) {
+  if (count < 1 || count > 4 || audioCount < 1) return new Response("Ruta invalida", { status: 400, headers: CORS });
+  const headers = {
+    "Content-Type": "video/mp2t",
+    "Cache-Control": "public, max-age=120",
+    ...CORS,
+  };
+  if (request.method === "HEAD") return new Response(null, { status: 200, headers });
+
+  const cache = typeof caches !== "undefined" ? caches.default : null;
+  const cacheKey = new Request(request.url, { method: "GET" });
+  if (cache) {
+    const hit = await cache.match(cacheKey);
+    if (hit) return hit;
+  }
+
+  const media = async (track, n, start) => {
+    const path = id + "/media-" + track + "-" + n + ".m4s" +
+      (start ? "?startdate=" + encodeURIComponent(start) : "");
+    let err;
+    for (let i = 0; i < 2; i++) {
+      try {
+        return new Uint8Array(await (await tvdFetch(path)).arrayBuffer());
+      } catch (e) {
+        err = e;
+      }
+    }
+    throw err;
+  };
+  const run = (track, from, n, start) =>
+    Promise.all(Array.from({ length: n }, (_, i) => media(track, from + i, start)));
+  const [vInit, aInit, vSegs, aSegs] = await Promise.all([
+    tvdInit(id + "/init-h264-" + height + ".mp4", parseInit),
+    tvdInit(id + "/init-aac-128.mp4", parseInit),
+    run("h264-" + height, first, count, params.get("v")),
+    run("aac-128", firstAudio, audioCount, params.get("a")),
+  ]);
+  const resp = new Response(muxTs(vInit, vSegs, aInit, aSegs, first / count), {
+    status: 200,
+    headers,
+  });
+  if (cache && ctx && ctx.waitUntil) ctx.waitUntil(cache.put(cacheKey, resp.clone()).catch(() => {}));
+  return resp;
+}
+
+// --- Lectura de MP4 ---
+
+function mp4Boxes(b, start, end) {
+  const out = [];
+  let o = start;
+  while (o + 8 <= end) {
+    let size = u32(b, o);
+    let head = 8;
+    if (size === 1) {
+      size = u32(b, o + 8) * 4294967296 + u32(b, o + 12);
+      head = 16;
+    } else if (size === 0) size = end - o;
+    if (size < head || o + size > end) break;
+    out.push({
+      type: String.fromCharCode(b[o + 4], b[o + 5], b[o + 6], b[o + 7]),
+      at: o,
+      start: o + head,
+      end: o + size,
+    });
+    o += size;
+  }
+  return out;
+}
+
+function u32(b, o) {
+  return ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0;
+}
+
+function mp4Path(b, box, ...types) {
+  for (const t of types) {
+    box = box && mp4Boxes(b, box.start, box.end).find((x) => x.type === t);
+  }
+  return box || null;
+}
+
+function parseInit(b) {
+  const moov = mp4Boxes(b, 0, b.length).find((x) => x.type === "moov");
+  const trak = moov && mp4Path(b, moov, "trak");
+  const mdhd = trak && mp4Path(b, trak, "mdia", "mdhd");
+  const stsd = trak && mp4Path(b, trak, "mdia", "minf", "stbl", "stsd");
+  if (!mdhd || !stsd) throw new Error("init.mp4 invalido");
+  const info = {
+    timescale: u32(b, mdhd.start + (b[mdhd.start] === 1 ? 20 : 12)),
+    offset: 0,
+    dur: 0,
+    size: 0,
+    flags: 0,
+  };
+  const elst = mp4Path(b, trak, "edts", "elst");
+  if (elst && b[elst.start] === 0 && u32(b, elst.start + 4) === 1) {
+    const t = u32(b, elst.start + 12);
+    if (t !== 0xffffffff) info.offset = t; // relleno inicial del codificador de audio
+  }
+  const trex = mp4Path(b, moov, "mvex", "trex");
+  if (trex) {
+    info.dur = u32(b, trex.start + 12);
+    info.size = u32(b, trex.start + 16);
+    info.flags = u32(b, trex.start + 20);
+  }
+  const entry = mp4Boxes(b, stsd.start + 8, stsd.end)[0];
+  if (entry && (entry.type === "avc1" || entry.type === "avc3")) {
+    const c = mp4Boxes(b, entry.start + 78, entry.end).find((x) => x.type === "avcC");
+    if (!c) throw new Error("init.mp4 sin avcC");
+    info.lenSize = (b[c.start + 4] & 3) + 1;
+    const sets = [];
+    let o = c.start + 5;
+    for (const mask of [31, 255]) {
+      let n = b[o++] & mask;
+      while (n-- > 0) {
+        const len = (b[o] << 8) | b[o + 1];
+        sets.push(0, 0, 0, 1, ...b.subarray(o + 2, o + 2 + len));
+        o += 2 + len;
+      }
+    }
+    info.paramSets = Uint8Array.from(sets);
+  } else if (entry && entry.type === "mp4a") {
+    const e = mp4Boxes(b, entry.start + 28, entry.end).find((x) => x.type === "esds");
+    if (!e) throw new Error("init.mp4 sin esds");
+    let o = e.start + 4;
+    const tag = () => {
+      const t = b[o++];
+      while (b[o++] & 0x80);
+      return t;
+    };
+    if (tag() !== 3) throw new Error("esds invalido");
+    o += 3;
+    if (tag() !== 4) throw new Error("esds invalido");
+    o += 13;
+    if (tag() !== 5) throw new Error("esds invalido");
+    info.aac = {
+      profile: Math.min(3, Math.max(0, (b[o] >> 3) - 1)),
+      freq: ((b[o] & 7) << 1) | (b[o + 1] >> 7),
+      channels: (b[o + 1] >> 3) & 15,
+    };
+  } else {
+    throw new Error("codec no soportado: " + (entry && entry.type));
+  }
+  return info;
+}
+
+/** Muestras { off, size, dts, cts, key } (en ticks de la pista) de un .m4s. */
+function parseFragment(b, init, out) {
+  let next = null;
+  for (const moof of mp4Boxes(b, 0, b.length)) {
+    if (moof.type !== "moof") continue;
+    const traf = mp4Path(b, moof, "traf");
+    if (!traf) continue;
+    let { dur, size, flags } = init;
+    let dts = next || 0;
+    let off = 0;
+    for (const x of mp4Boxes(b, traf.start, traf.end)) {
+      const f = u32(b, x.start) & 0xffffff;
+      let o = x.start + 4;
+      if (x.type === "tfhd") {
+        o += 4;
+        if (f & 0x01) o += 8;
+        if (f & 0x02) o += 4;
+        if (f & 0x08) (dur = u32(b, o)), (o += 4);
+        if (f & 0x10) (size = u32(b, o)), (o += 4);
+        if (f & 0x20) flags = u32(b, o);
+      } else if (x.type === "tfdt") {
+        dts = b[x.start] === 1 ? u32(b, o) * 4294967296 + u32(b, o + 4) : u32(b, o);
+      } else if (x.type === "trun") {
+        const n = u32(b, o);
+        o += 4;
+        if (f & 0x01) (off = moof.at + (u32(b, o) | 0)), (o += 4);
+        let firstFlags = null;
+        if (f & 0x04) (firstFlags = u32(b, o)), (o += 4);
+        for (let i = 0; i < n; i++) {
+          let d = dur;
+          let s = size;
+          let fl = i === 0 && firstFlags !== null ? firstFlags : flags;
+          let cts = 0;
+          if (f & 0x100) (d = u32(b, o)), (o += 4);
+          if (f & 0x200) (s = u32(b, o)), (o += 4);
+          if (f & 0x400) (fl = u32(b, o)), (o += 4);
+          if (f & 0x800) (cts = u32(b, o) | 0), (o += 4);
+          if (off + s > b.length) throw new Error("trozo cortado");
+          out.push({ b, off, size: s, dts, cts, key: !(fl & 0x10000) });
+          off += s;
+          dts += d;
+        }
+        next = dts;
+      }
+    }
+  }
+}
+
+// --- Escritura de MPEG-TS ---
+
+const TS_VIDEO = 0x100;
+const TS_AUDIO = 0x101;
+const TS_PMT = 0x1000;
+const TS_WRAP = 8589934592; // 2^33
+
+function crc32Mpeg(b) {
+  let c = 0xffffffff;
+  for (const x of b) {
+    c ^= x << 24;
+    for (let i = 0; i < 8; i++) c = c & 0x80000000 ? (c << 1) ^ 0x04c11db7 : c << 1;
+  }
+  return c >>> 0;
+}
+
+function psiPacket(pid, table) {
+  const crc = crc32Mpeg(table);
+  const p = new Uint8Array(188).fill(0xff);
+  p.set([0x47, 0x40 | (pid >> 8), pid & 0xff, 0x10, 0]);
+  p.set(table, 5);
+  p.set([crc >>> 24, (crc >>> 16) & 255, (crc >>> 8) & 255, crc & 255], 5 + table.length);
+  return p;
+}
+
+const TS_PAT_PACKET = psiPacket(0, [0x00, 0xb0, 13, 0, 1, 0xc1, 0, 0, 0, 1, 0xf0, 0x00]);
+const TS_PMT_PACKET = psiPacket(TS_PMT, [
+  0x02, 0xb0, 23, 0, 1, 0xc1, 0, 0, 0xe1, 0x00, 0xf0, 0,
+  0x1b, 0xe1, 0x00, 0xf0, 0, // H.264
+  0x0f, 0xe1, 0x01, 0xf0, 0, // AAC ADTS
+]);
+
+class TsWriter {
+  constructor(size) {
+    this.b = new Uint8Array(size);
+    this.p = 0;
+    this.count = { [TS_VIDEO]: 0, [TS_AUDIO]: 0 };
+  }
+
+  room(n) {
+    if (this.p + n <= this.b.length) return;
+    const bigger = new Uint8Array(Math.max(this.b.length * 2, this.p + n));
+    bigger.set(this.b.subarray(0, this.p));
+    this.b = bigger;
+  }
+
+  psi(packet, cc) {
+    this.room(188);
+    this.b.set(packet, this.p);
+    this.b[this.p + 3] = 0x10 | (cc & 15);
+    this.p += 188;
+  }
+
+  /**
+   * Parte un PES en paquetes de 188 bytes. Con last=true alarga el PES con
+   * paquetes de relleno hasta que el total del PID sea multiplo de 16: asi el
+   * contador de continuidad enlaza con el trozo siguiente sin guardar estado.
+   */
+  pes(pid, data, len, pcr, key, last) {
+    const af0 = pcr >= 0 ? 8 : 0;
+    let left = Math.ceil((len + af0) / 184);
+    if (last) {
+      const extra = (16 - ((this.count[pid] + left) & 15)) & 15;
+      if (len >= left + extra) left += extra;
+    }
+    this.room(left * 188);
+    const b = this.b;
+    let p = this.p;
+    let cc = this.count[pid];
+    let off = 0;
+    while (off < len) {
+      const start = off === 0;
+      const n = Math.min(start ? 184 - af0 : 184, len - off - (left - 1));
+      const af = 184 - n;
+      b[p] = 0x47;
+      b[p + 1] = (start ? 0x40 : 0) | (pid >> 8);
+      b[p + 2] = pid & 0xff;
+      b[p + 3] = (af ? 0x30 : 0x10) | (cc++ & 15);
+      let q = p + 4;
+      if (af) {
+        b[q] = af - 1;
+        if (af > 1) {
+          b[q + 1] = 0;
+          let fill = q + 2;
+          if (start && pcr >= 0) {
+            b[q + 1] = 0x10 | (key ? 0x40 : 0);
+            b[q + 2] = Math.floor(pcr / 33554432) & 255;
+            b[q + 3] = Math.floor(pcr / 131072) & 255;
+            b[q + 4] = Math.floor(pcr / 512) & 255;
+            b[q + 5] = Math.floor(pcr / 2) & 255;
+            b[q + 6] = ((pcr % 2) << 7) | 0x7e;
+            b[q + 7] = 0;
+            fill = q + 8;
+          }
+          b.fill(0xff, fill, q + af);
+        }
+        q += af;
+      }
+      b.set(data.subarray(off, off + n), q);
+      off += n;
+      p += 188;
+      left--;
+    }
+    this.p = p;
+    this.count[pid] = cc;
+  }
+}
+
+function putTime(b, o, prefix, t) {
+  b[o] = (prefix << 4) | ((Math.floor(t / 1073741824) & 7) << 1) | 1;
+  b[o + 1] = Math.floor(t / 4194304) & 255;
+  b[o + 2] = ((Math.floor(t / 32768) & 127) << 1) | 1;
+  b[o + 3] = Math.floor(t / 128) & 255;
+  b[o + 4] = ((t % 128) << 1) | 1;
+}
+
+function pesHeader(b, streamId, pts, dts, payload) {
+  const both = dts !== pts;
+  const extra = both ? 10 : 5;
+  const len = payload ? payload + 3 + extra : 0;
+  b[0] = 0;
+  b[1] = 0;
+  b[2] = 1;
+  b[3] = streamId;
+  b[4] = len > 65535 ? 0 : len >> 8;
+  b[5] = len > 65535 ? 0 : len & 255;
+  b[6] = 0x84;
+  b[7] = both ? 0xc0 : 0x80;
+  b[8] = extra;
+  putTime(b, 9, both ? 3 : 2, pts);
+  if (both) putTime(b, 14, 1, dts);
+  return 9 + extra;
+}
+
+function muxTs(vInit, vSegs, aInit, aSegs, seq) {
+  const video = [];
+  const audio = [];
+  for (const s of vSegs) parseFragment(s, vInit, video);
+  for (const s of aSegs) parseFragment(s, aInit, audio);
+  if (!video.length || !audio.length) throw new Error("trozo sin muestras");
+
+  const clock = (ticks, init, lead) => {
+    const t = Math.round(((ticks - init.offset) / init.timescale) * 90000) + lead;
+    return ((t % TS_WRAP) + TS_WRAP) % TS_WRAP;
+  };
+  let bytes = 0;
+  let biggest = 0;
+  for (const s of video) {
+    bytes += s.size;
+    if (s.size > biggest) biggest = s.size;
+  }
+  for (const s of audio) bytes += s.size;
+  const ts = new TsWriter(Math.ceil((bytes * 1.05 + (video.length + audio.length) * 200) / 188) * 188 + 188 * 40);
+  const tmp = new Uint8Array(biggest + vInit.paramSets.length + 4096);
+  const abuf = new Uint8Array(16384);
+  ts.psi(TS_PAT_PACKET, seq);
+  ts.psi(TS_PMT_PACKET, seq);
+
+  const { profile, freq, channels } = aInit.aac;
+  let ai = 0;
+  const writeAudio = (until) => {
+    // Varias tramas AAC por PES (~140 ms) para no gastar paquetes en cabeceras.
+    while (ai < audio.length && audio[ai].dts / aInit.timescale <= until) {
+      const from = ai;
+      let o = 14;
+      while (ai < audio.length && ai - from < 6 && o + audio[ai].size + 7 < abuf.length) {
+        const s = audio[ai++];
+        const full = s.size + 7;
+        abuf[o] = 0xff;
+        abuf[o + 1] = 0xf1;
+        abuf[o + 2] = (profile << 6) | (freq << 2) | (channels >> 2);
+        abuf[o + 3] = ((channels & 3) << 6) | (full >> 11);
+        abuf[o + 4] = (full >> 3) & 255;
+        abuf[o + 5] = ((full & 7) << 5) | 0x1f;
+        abuf[o + 6] = 0xfc;
+        abuf.set(s.b.subarray(s.off, s.off + s.size), o + 7);
+        o += full;
+      }
+      if (ai === from) throw new Error("trama de audio demasiado grande");
+      const pts = clock(audio[from].dts, aInit, 126000);
+      pesHeader(abuf, 0xc0, pts, pts, o - 14);
+      ts.pes(TS_AUDIO, abuf, o, -1, true, ai === audio.length);
+    }
+  };
+
+  for (let i = 0; i < video.length; i++) {
+    const s = video[i];
+    writeAudio(s.dts / vInit.timescale);
+    const dts = clock(s.dts, vInit, 126000);
+    const pts = clock(s.dts + s.cts, vInit, 126000);
+    let o = pesHeader(tmp, 0xe0, pts, dts, 0);
+    tmp.set([0, 0, 0, 1, 9, 0xf0], o); // delimitador de cuadro
+    o += 6;
+    if (s.key) {
+      tmp.set(vInit.paramSets, o);
+      o += vInit.paramSets.length;
+    }
+    // Longitud de cada NAL -> codigo de inicio 00 00 00 01.
+    const end = s.off + s.size;
+    let r = s.off;
+    while (r + vInit.lenSize <= end) {
+      let n = 0;
+      for (let k = 0; k < vInit.lenSize; k++) n = n * 256 + s.b[r + k];
+      r += vInit.lenSize;
+      if (n <= 0 || r + n > end) break;
+      if ((s.b[r] & 31) !== 9) {
+        tmp[o] = tmp[o + 1] = tmp[o + 2] = 0;
+        tmp[o + 3] = 1;
+        tmp.set(s.b.subarray(r, r + n), o + 4);
+        o += 4 + n;
+      }
+      r += n;
+    }
+    if (i === video.length - 1) writeAudio(Infinity);
+    ts.pes(TS_VIDEO, tmp, o, clock(s.dts, vInit, 63000), s.key, i === video.length - 1);
+  }
+  return ts.b.subarray(0, ts.p);
 }
 
 // ---------------------------------------------------------------------------
