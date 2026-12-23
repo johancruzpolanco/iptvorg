@@ -108,7 +108,15 @@ const TVD_ROUTE =
 // Canales de /dm/ que ya no necesitan el TV: tvabierta los publica en abierto.
 const TVD_CHANNELS = { colorvision: "x7gy059" };
 
-// IPs bloqueadas por abuso de cuota y bloqueo de bots VLC fuera de RD.
+// Solo se atiende a IPs de Republica Dominicana (pais segun Cloudflare). Si no se
+// conoce el pais, o es Tor ("T1"), tambien se bloquea.
+const PAIS_PERMITIDO = "DO";
+// Unica excepcion: build_list.py en GitHub Actions, que revisa los canales desde
+// EE.UU. Manda en esta cabecera una firma HMAC hecha con PROXY_KEY.
+const REVISION_HEADER = "X-Revision";
+const REVISION_TEXTO = "revision-github";
+
+// IPs bloqueadas por abuso de cuota, sean del pais que sean.
 const BLOQUEADAS = new Set([
   "148.75.197.164",
   "38.49.172.121",
@@ -148,8 +156,7 @@ export default {
       return new Response("Forbidden", { status: 403 });
     }
     const pais = request.cf && request.cf.country;
-    const uaCliente = request.headers.get("User-Agent") || "";
-    if (/VLC/i.test(uaCliente) && pais !== "DO") {
+    if (pais !== PAIS_PERMITIDO && !(await esRevisionGithub(request, env))) {
       return new Response("Forbidden", { status: 403 });
     }
 
@@ -694,6 +701,14 @@ async function hmacSig(secret, data) {
     new TextEncoder().encode(data)
   );
   return b64urlEncode(new Uint8Array(mac).slice(0, HDR_SIG_BYTES));
+}
+
+async function esRevisionGithub(request, env) {
+  const firma = request.headers.get(REVISION_HEADER);
+  const secreto = (env && env.PROXY_KEY) || "";
+  if (!firma || !secreto) return false;
+  if (request.method !== "GET" && request.method !== "HEAD") return false;
+  return verifySig(secreto, REVISION_TEXTO, firma);
 }
 
 async function verifySig(secret, payload, sig) {

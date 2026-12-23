@@ -821,6 +821,18 @@ def leer(resp, tope=None, plazo=None):
     return b"".join(partes)
 
 
+def peticion(url):
+    """
+    Request con User-Agent de navegador. Al Worker (que solo atiende IPs de RD) le
+    agrega la firma que deja pasar la revision de GitHub; no se reenvia en redirecciones.
+    """
+    req = urllib.request.Request(url, headers={"User-Agent": BROWSER_UA})
+    if PROXY_KEY and PROXY_BASE.startswith("https://") and url.startswith(PROXY_BASE + "/"):
+        firma = hmac.new(PROXY_KEY.encode("utf-8"), b"revision-github", hashlib.sha256)
+        req.add_unredirected_header("X-Revision", b64url(firma.digest()[:HDR_SIG_BYTES]))
+    return req
+
+
 def http_pedir(url, timeout=30, retries=3, tope=None, plazo=None):
     """GET con User-Agent de navegador y reintentos con backoff."""
     last = None
@@ -828,7 +840,7 @@ def http_pedir(url, timeout=30, retries=3, tope=None, plazo=None):
         if intento:
             time.sleep(1.5 * intento)
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": BROWSER_UA})
+            req = peticion(url)
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 cuerpo = leer(resp, tope, plazo)
                 return cuerpo, resp.geturl(), resp.headers.get("Content-Type", "")
@@ -1909,7 +1921,7 @@ def sondear(url):
     """'ok', 'caido' (seguro que no existe) o 'duda'. Mira el playlist y su variante."""
     try:
         for _ in range(2):
-            req = urllib.request.Request(url, headers={"User-Agent": BROWSER_UA})
+            req = peticion(url)
             with urllib.request.urlopen(req, timeout=8) as r:
                 texto = leer(r, 65536, 8).decode("utf-8", "replace")
                 base = r.geturl()
