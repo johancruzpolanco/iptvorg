@@ -298,6 +298,16 @@ CHANNELS = [
         "logo": "https://tvabierta.net/011.png",
     },
     {
+        "name": "Coral 39",
+        "number": 39,
+        "api_name": "coral",
+        "tvg_id": "Coral39.do",
+        "url": "https://hls.tvabierta.net/hls/039.m3u8",
+        "proxy_path": "/dm/coral.m3u8",
+        "sin_alternativas": True,
+        "logo": "https://tvabierta.net/039.png",
+    },
+    {
         "name": "Antena 7",
         "number": 7,
         "api_name": "antena7",
