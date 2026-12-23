@@ -37,6 +37,8 @@ https://live.obitv.com.do/canal27.m3u8
 https://tc13.johanecruzpolanco.workers.dev/ts/xaio352.m3u8
 #EXTINF:-1 tvg-id="CDN.do" tvg-logo="https://tvabierta.net/037.png" tvg-country="DO" group-title="DOMINICANOS",CDN 37
 https://tc13.johanecruzpolanco.workers.dev/ts/xb1ndqm.m3u8
+#EXTINF:-1 tvg-id="Coral39.do" tvg-logo="https://tvabierta.net/039.png" tvg-country="DO" group-title="DOMINICANOS",Coral 39
+https://tc13.johanecruzpolanco.workers.dev/dm/coral.m3u8
 #EXTINF:-1 tvg-id="RomanaTVCanal42.do" tvg-logo="https://tvabierta.net/042.png" tvg-country="DO" group-title="DOMINICANOS",Romana TV Canal 42
 https://videoserver.tmcreativos.com:19360/cvmhbyrcat/cvmhbyrcat.m3u8
 #EXTINF:-1 tvg-id="LunaTV.do" tvg-logo="https://tvabierta.net/lunatv.png" tvg-country="DO" group-title="DOMINICANOS",Luna TV Canal 53
@@ -181,8 +183,6 @@ https://ss2.tvrdomi.com:1936/tvplata/tvplata/playlist.m3u8
 https://livetv.305streamhd.com:3504/live/tvhispaniclive.m3u8
 #EXTINF:-1 tvg-id="TVO.do" tvg-logo="https://tvabierta.net/tvo.png" tvg-country="DO" group-title="DOMINICANOS",TVO
 https://videoserver.tmcreativos.com:19360/gkemzxrrmr/gkemzxrrmr.m3u8
-#EXTINF:-1 tvg-id="TVS.do" tvg-logo="https://tvabierta.net/tvs.png" tvg-country="DO" group-title="DOMINICANOS",TVS
-https://imagenuniversaltv.net:3741/live/tvslive.m3u8
 #EXTINF:-1 tvg-id="Vallevision.do" tvg-logo="https://tvabierta.net/vallevision.png" tvg-country="DO" group-title="DOMINICANOS",Vallevisión
 https://streaming.telecablecentral.com.do/Vallevision/ValleHD/playlist.m3u8
 #EXTINF:-1 tvg-id="VegaTeve.do" tvg-logo="https://tvabierta.net/vegateve.png" tvg-country="DO" group-title="DOMINICANOS",Vega Teve
@@ -403,8 +403,6 @@ https://teleola.ddns.net/hls/stream.m3u8
 https://cdn.telepoder.online:3229/dash/stream.m3u8
 #EXTINF:-1 tvg-id="TeleProyectoTV.do@HD" tvg-logo="https://imgur.com/LmBxN5x.png" group-title="DOMINICANOS - Regionales",Tele Proyecto TV (720p) [Not 24/7]
 https://5790d294af2dc.streamlock.net/Teleproyecto/Teleproyecto/playlist.m3u8
-#EXTINF:-1 tvg-id="TeleBendicion.do@SD" tvg-logo="https://i.imgur.com/nh4sNVI.png" group-title="DOMINICANOS - Regionales",TeleBendicion (720p) [Not 24/7]
-https://ss2.tvrdomi.com:1936/telebendicion/telebendicion/playlist.m3u8
 #EXTINF:-1 tvg-id="Telecanal28.do@SD" tvg-logo="https://i.imgur.com/hEJ6lZ9.png" group-title="DOMINICANOS - Regionales",Telecanal 28 (1080p) [Not 24/7]
 https://edge.essastream.com/telecanal28/tracks-v1a1/mono.m3u8
 #EXTINF:-1 tvg-id="TelecomercioTV.do@SD" tvg-logo="https://imgur.com/FtV5TCs.jpg" group-title="DOMINICANOS - Regionales",Telecomercio TV (720p) [Not 24/7]
@@ -449,8 +447,6 @@ https://59d39900ebfb8.streamlock.net/tv10sanjuan/tv10sanjuan/playlist.m3u8
 https://streamtvs.tvcanalsur.com.do/hls/stream.m3u8
 #EXTINF:-1 tvg-id="TVCotuiCanal31.do@SD" tvg-logo="https://i.imgur.com/sMF7JDm.png" group-title="DOMINICANOS - Regionales",TV Cotui Canal 31 (1080p) [Not 24/7]
 https://183.giatvcdn.com/ssh101/ssh101/tvcotui/playlist.m3u8
-#EXTINF:-1 tvg-id="TVExitos.do@SD" tvg-logo="https://i.imgur.com/ahz7X7u.png" group-title="DOMINICANOS - Regionales",TV Exitos (720p)
-https://streaming.grupomediosdelnorte.com:19360/tvexitos/tvexitos.m3u8
 #EXTINF:-1 tvg-id="TVMontanaCanal10.do@SD" tvg-logo="https://i.imgur.com/DHyRWc0.png" group-title="DOMINICANOS - Regionales",TV Montana Canal 10 (720p) [Not 24/7]
 https://183.giatvcdn.com/ssh101/ssh101/tvmontana10tv/playlist.m3u8
 #EXTINF:-1 tvg-id="TVN.do@HD" tvg-logo="https://www.vivalivetv.com/public/files/shows/0/1/4037-294x165-FFFFFF.jpg" group-title="DOMINICANOS - Regionales",TVN (Dominican Republic) (1080p) [Not 24/7]
