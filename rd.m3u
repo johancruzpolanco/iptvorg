@@ -63,6 +63,8 @@ https://s.emisoras.tv:8081/dtv/index.m3u8
 https://host.streamingnation.live:3940/live/caobatvlive.m3u8
 #EXTINF:-1 tvg-id="CDNDeportes.do" tvg-logo="https://i.imgur.com/edOXXr0.png" tvg-country="DO" group-title="DOMINICANOS",CDN Deportes
 https://tvabierta.net/dm/xar1qcu.m3u8?quality=480
+#EXTINF:-1 tvg-id="CibaenaTV.do" tvg-logo="https://tvabierta.net/cibaenatv.png" tvg-country="DO" group-title="DOMINICANOS",Cibaeña TV
+https://streamunoapp.com:3958/live/cibaenatvlive.m3u8
 #EXTINF:-1 tvg-id="CieloTV.do" tvg-logo="https://tvabierta.net/cielotv.png" tvg-country="DO" group-title="DOMINICANOS",Cielo TV
 https://streaming.servervideo.net:1936/cielotv/cielotv/playlist.m3u8
 #EXTINF:-1 tvg-id="COCOTV.do" tvg-logo="https://tvabierta.net/cocotv.png" tvg-country="DO" group-title="DOMINICANOS",Coco TV
@@ -317,8 +319,6 @@ https://soportedvb.click:3017/live/linierostvlive.m3u8
 https://video.udwn.net:19360/luzdivinatv/luzdivinatv.m3u8
 #EXTINF:-1 tvg-id="MaimonTVCanal3.do@SD" tvg-logo="https://i.imgur.com/twldaaC.png" group-title="DOMINICANOS - Regionales",Maimon TV Canal 3 (720p) [Not 24/7]
 https://tele-stream.telecasa.net/live/st3/maimontv-hd/index.m3u8
-#EXTINF:-1 tvg-id="MakinaTV.do@SD" tvg-logo="https://www.vivalivetv.com/public/files/shows/0/1/2951-294x165-FFFFFF.jpg" group-title="DOMINICANOS - Regionales",Makina TV (720p) [Not 24/7]
-https://vdopanel.jlahozconsulting.com:3303/live/makinalive.m3u8
 #EXTINF:-1 tvg-id="ManielTV.do@HD" tvg-logo="https://www.vivalivetv.com/public/files/shows/0/1/4060-294x165-FFFFFF.jpg" group-title="DOMINICANOS - Regionales",Maniel TV (720p) [Not 24/7]
 https://5790d294af2dc.streamlock.net/manieltv/manieltv/playlist.m3u8
 #EXTINF:-1 tvg-id="MarkaTV.do@HD" tvg-logo="https://www.vivalivetv.com/public/files/shows/0/1/3355-294x165-FFFFFF.jpg" group-title="DOMINICANOS - Regionales",Marka TV (720p) [Not 24/7]
