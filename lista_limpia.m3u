@@ -68,7 +68,7 @@ https://tc13.johanecruzpolanco.workers.dev/ts/xar1qcu.m3u8
 #EXTINF:-1 tvg-id="CibaenaTV.do" tvg-logo="https://tvabierta.net/cibaenatv.png" tvg-country="DO" group-title="DOMINICANOS",Cibaeña TV
 https://streamunoapp.com:3958/live/cibaenatvlive.m3u8
 #EXTINF:-1 tvg-id="CieloTV.do" tvg-logo="https://tvabierta.net/cielotv.png" tvg-country="DO" group-title="DOMINICANOS",Cielo TV
-https://streaming.servervideo.net:1936/cielotv/cielotv/playlist.m3u8
+https://tvabierta.net/hls/cielotv.m3u8
 #EXTINF:-1 tvg-id="COCOTV.do" tvg-logo="https://tvabierta.net/cocotv.png" tvg-country="DO" group-title="DOMINICANOS",Coco TV
 https://edge.essastream.com/canalcocotv/index.m3u8
 #EXTINF:-1 tvg-id="CotubanamaTV.do" tvg-logo="https://tvabierta.net/cotubanamatv.png" tvg-country="DO" group-title="DOMINICANOS",Cotubanamá TV
@@ -127,6 +127,8 @@ https://streamunoapp.com:3255/live/palmartvlive.m3u8
 https://edge.essastream.com/portaldigital/index.m3u8
 #EXTINF:-1 tvg-logo="https://tvabierta.net/pulsovision.png" tvg-country="DO" group-title="DOMINICANOS",Pulso Visión
 https://5790d294af2dc.streamlock.net/pulsovision/pulsovision/playlist.m3u8
+#EXTINF:-1 tvg-id="PuntaCanaTV.do" tvg-logo="https://tvabierta.net/puntacanatv.png" tvg-country="DO" group-title="DOMINICANOS",Punta Cana TV
+https://cdnfox.hostlagarto.com/puntacanatv/index.m3u8
 #EXTINF:-1 tvg-id="RETV.do" tvg-logo="https://tvabierta.net/retv.png" tvg-country="DO" group-title="DOMINICANOS",R&E TV
 https://cloud2.streaminglivehd.com:1936/8072/8072/playlist.m3u8
 #EXTINF:-1 tvg-logo="https://tvabierta.net/emanuel.png" tvg-country="DO" group-title="DOMINICANOS",Radio Emanuel TV
@@ -223,12 +225,16 @@ https://5790d294af2dc.streamlock.net/latinatv/latinatv/chunklist.m3u8
 https://cnn.hostlagarto.com/megacinetv/playlist.m3u8
 #EXTINF:-1 tvg-id="MontonesTV.do@HD" tvg-logo="https://montonestv.com/wp-content/uploads/2025/11/montones-logo.png" group-title="DOMINICANOS - Regionales",Montones TV (720p)
 https://183.giatvcdn.com/ssh101/ssh101/montonestvrd/chunks.m3u8
+#EXTINF:-1 tvg-id="NaranjaTV.do@SD" tvg-logo="https://i.imgur.com/g7iFN3s.png" group-title="DOMINICANOS - Regionales",Naranja TV (720p)
+https://cdn.streamingcpanel.com:3526/live/teleraiceslive.m3u8
 #EXTINF:-1 tvg-id="OEPMTV.do@SD" tvg-logo="https://i.imgur.com/QghtwMB.jpeg" group-title="DOMINICANOS - Regionales",OEPM TV (720p)
 https://cnn.hostlagarto.com/oepmtelevision/tracks-v1a1/mono.m3u8
 #EXTINF:-1 tvg-id="ORBITTV.do@SD" tvg-logo="https://i.imgur.com/lizQs3n.png" group-title="DOMINICANOS - Regionales",ORBIT TV (1080p)
 https://edge.essastream.com/orbittv/index.m3u8
 #EXTINF:-1 tvg-id="RNN.do@DOS" tvg-logo="https://i.imgur.com/12Z9qPw.png" group-title="DOMINICANOS - Regionales",RNN DOS (1080p)
 https://live.obitv.com.do/canal67.m3u8
+#EXTINF:-1 tvg-id="SenalesTV.do@SD" tvg-logo="https://i.imgur.com/7Zr79F2.png" group-title="DOMINICANOS - Regionales",Senales TV
+https://live.dionelysterrero.com/senalestv/stream.m3u8
 #EXTINF:-1 tvg-id="SimavisionCanal18.do@SD" tvg-logo="https://i.imgur.com/io9o30K.jpg" group-title="DOMINICANOS - Regionales",Simavision Canal 18 (1080p)
 https://stream1.28tv.online/Simavision/index.m3u8
 #EXTINF:-1 tvg-id="Super7FM.do@SD" tvg-logo="https://i.imgur.com/TJEqwZo.png" group-title="DOMINICANOS - Regionales",Super7FM
@@ -477,8 +483,6 @@ https://livestream.lumpentv.com.ar/hls/lumpen.m3u8
 https://stmv2.voxtvhd.com.br/crtvchile/crtvchile/playlist.m3u8
 #EXTINF:-1 tvg-logo="https://tvabierta.net/deportestvc.png" group-title="Deportes",Deportestvc
 https://streaming.onnethn.com/DEPORTES_TVC/playlist.m3u8
-#EXTINF:-1 tvg-id="DTPlay.bo@SD" tvg-logo="https://i.imgur.com/2nVIjho.png" group-title="Deportes",DT Play (720p)
-https://stmv1.deportetotal.com.bo/demo/demo/playlist.m3u8
 #EXTINF:-1 tvg-id="ESPN5LatinAmerica.us@South" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c7/ESPN_5_logo.svg/960px-ESPN_5_logo.svg.png" group-title="Deportes",ESPN 5 Latin America (720p)
 https://tc13.johanecruzpolanco.workers.dev/h/WyJodHRwczovL2JhbnRlbC1jZG4xLmlwdHZwZXJ1LnR2OjE5MzYiLCIiLCJNb3ppbGxhLzUuMCAoV2luZG93cyBOVCAxMC4wOyBXaW42NDsgeDY0KSBBcHBsZVdlYktpdC81MzcuMzYgKEtIVE1MLCBsaWtlIEdlY2tvKSBDaHJvbWUvMTU0LjAuMC4wIFNhZmFyaS81MzcuMzYgVkxDLzMuMC4xOCBMaWJWTEMvMy4wLjE4Il0.XIY4ZIKVYjPciWqQVTUErA/btnscrtn/espn5-mux/playlist.m3u8
 #EXTINF:-1 tvg-logo="https://tvabierta.net/extreme-plus.png" group-title="Deportes",Extreme+
@@ -497,6 +501,8 @@ https://hola-play-2108fd06-86d4-44e8-9867-c35b4895a1c1-es.fast.rakuten.tv/v1/mas
 https://squirrel.cdn.plenitas.pro/hprse-es/hls/master.m3u8
 #EXTINF:-1 tvg-id="ITVDeportes.mx@SD" tvg-logo="https://iili.io/J1kV1Bn.png" group-title="Deportes",ITV Deportes (720p)
 https://thm-it-roku.otteravision.com/thm/it/it.m3u8
+#EXTINF:-1 tvg-id="RTVE_PopUp4.TV" tvg-logo="https://graph.facebook.com/rtveplay/picture?width=200&height=200" tvg-country="ES" group-title="Deportes",José Mota (RTVE)
+https://ztnr.rtve.es/ztnr/16464384.m3u8
 #EXTINF:-1 tvg-logo="https://image.xumo.com/v1/channels/channel/99951449/300x300.webp?type=color_onBlack" tvg-country="US" group-title="Deportes",Lucha Plus
 https://dbrb49pjoymg4.cloudfront.net/10001/99951449/hls/playlist.m3u8?ads.xumo_channelId=99951449&ads._fw_ifa_type=IFA_TYPE&ads._fw_did=IFA&ads.amznappId=AMZN_APP_ID&ads.lat=LAT&ads.lon=LON&ads.os=OS&ads.osv=OS_VERSION&ads.asnw=&ads.caid=LLWorldwideEntertainmentLuchaPlus&ads.csid=xumo_PLATFORM_LLWorldwideEntertainmentLuchaPlus_ssai&ads._fw_is_lat=0&ads._fw_us_privacy=CCPA_Value&ads._fw_coppa=0&ads.genre=CONTENT_IMDB_GENRE&ads._fw_content_category=IAB_content_category&ads._fw_content_language=es&ads._fw_content_genre=content_genre&ads._fw_content_rating=content_rating&ads.xumo_contentId=4263&ads.xumo_contentName=LLWorldwideEntertainmentLuchaPlus&ads.xumo_providerId=4263&ads.xumo_providerName=LLWorldwideEntertainmentLuchaPlus&ads._fw_deviceMake=device_make&ads._fw_device_model=device_model&ads.channelId=99951449&ads.xumo_platform=PLATFORM&ads.site_id=publica_site_id&ads.appName=xumo&ads.appVersion=APP_VERSION&ads._fw_app_bundle=app_bundle&ads._fw_app_store_url=app_store_url
 #EXTINF:-1 tvg-id="MonterricoTV.pe@SD" tvg-logo="https://i.imgur.com/SuVO9T7.png" group-title="Deportes",Monterrico TV
@@ -889,8 +895,6 @@ https://r.eu.cdn-redge.media/livehls/oeu/mt/live/myzen_tv/live.livx/playlist.m3u
 https://vdochile.com:3194/live/mvqutymylive.m3u8
 #EXTINF:-1 tvg-id="NHKWorldPremium.jp@SD" tvg-logo="https://i.imgur.com/4ESi2La.png" group-title="Entretenimiento",NHK World Premium (720p)
 https://media-tyo.hls.nhkworld.jp/hls/wp/live/master.m3u8
-#EXTINF:-1 tvg-id="NortenaTv.ve@HD" tvg-logo="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTjxdsPdnBB5hs1XZHDHtf0p8T861Vl1UlHE1ljD_IEtI9KlFtEAYsesMHh8RLuW6nIFLY&usqp=CAU" group-title="Entretenimiento",Nortena Tv (1080p)
-https://vs20.live.opencaster.com/nortena933fm_00010364/index.m3u8
 #EXTINF:-1 tvg-id="OPA.cr@SD" tvg-logo="https://i.imgur.com/300c1ZH.png" group-title="Entretenimiento",¡OPA! (720p)
 https://5f1af61612fb5.streamlock.net/genteopa/videogenteopa_720p/playlist.m3u8
 #EXTINF:-1 tvg-id="PowerMaxRadioTV.ar@SD" tvg-logo="https://i.ibb.co/qgZLYDj/channels4-profile-6.jpg" group-title="Entretenimiento",Power Max Radio TV (720p)
@@ -1169,6 +1173,8 @@ https://stream.rdstv.radio/index.m3u8
 https://vdochile.com:3864/stream/play.m3u8
 #EXTINF:-1 tvg-logo="https://graph.facebook.com/retromusic/picture?width=200&height=200" group-title="Música",Retro Music TV Chequia
 https://stream.mediawork.cz/retrotv/retrotvHQ1/playlist.m3u8
+#EXTINF:-1 tvg-logo="https://graph.facebook.com/retroplustv/picture?width=200&height=200" group-title="Música",Retro Plus TV Chile
+https://video06.logicahost.com.br/aretroplustv01/aretroplustv01/playlist.m3u8
 #EXTINF:-1 tvg-id="Reyali.co@SD" tvg-logo="https://i.imgur.com/YmFjnsF.png" group-title="Música",Reyali (614p)
 https://eu1.servers10.com:8081/8090/index.m3u8
 #EXTINF:-1 tvg-id="RitoqueTV.cl@SD" tvg-logo="https://i.imgur.com/nTVJcFA.png" group-title="Música",Ritoque TV (720p)
@@ -1607,8 +1613,6 @@ https://radiocret.net:8082/hls/tvcret.m3u8
 https://s.emisoras.tv:8081/tve/index.m3u8
 #EXTINF:-1 tvg-id="TVGetsemani.sv@SD" tvg-logo="https://i.imgur.com/C9SJCcE.jpg" group-title="Religiosos",TV Getsemani (720p)
 https://serversv.com:8080/hls/tvgetsemani.m3u8
-#EXTINF:-1 tvg-id="TVGracia.co@SD" tvg-logo="https://i.imgur.com/tMl4ISO.png" group-title="Religiosos",TVGracia
-https://vs20.live.opencaster.com/diego_57244803/index.m3u8
 #EXTINF:-1 tvg-id="TVIpiales.co@SD" tvg-logo="https://i.imgur.com/ONkLzdn.jpg" group-title="Religiosos",TV Ipiales (720p)
 https://server.asilivehd.com/live/tvipiale.m3u8
 #EXTINF:-1 tvg-id="TVLeondeJuda.sv@SD" tvg-logo="https://i.imgur.com/ZUCppwi.png" group-title="Religiosos",TV Leon de Juda (720p)
@@ -1637,8 +1641,6 @@ https://live1.ovalcast.com:3916/live/bcngospeltvlive.m3u8
 https://nlb2-live.emitstream.com/hls/5i3pxfuz4az356yu22ij/master.m3u8
 #EXTINF:-1 tvg-id="EWTNEspana.es@SD" tvg-logo="https://i.imgur.com/KvpMbkd.png" group-title="Religiosos",EWTN Espana (1080p)
 https://1211313014.rsc.cdn77.org/1211313014/index.m3u8
-#EXTINF:-1 tvg-id="Taroteame.es@SD" tvg-logo="" group-title="Religiosos",Taroteame (576p)
-https://5d2733224ac48.streamlock.net/taroteame/tarot_web/playlist.m3u8
 #EXTINF:-1 tvg-id="TBNEspana.es@SD" tvg-logo="https://i.imgur.com/oGvsUH9.png" group-title="Religiosos",TBN Espana (576p)
 https://edge.xn--tbnespaa-j3a.es/LiveApp/streams/tbnlive.m3u8
 #EXTINF:-1 tvg-id="TelevisionConsciente.es@SD" tvg-logo="https://i.imgur.com/6QVHKPw.png" group-title="Religiosos",Television Consciente (1080p)
@@ -1771,6 +1773,8 @@ https://stream.arcast.com.ar/c7nq/ngrp:c7nq_all/playlist.m3u8
 https://vivo.solumedia.com:19360/cooperativa/cooperativa.m3u8
 #EXTINF:-1 tvg-id="Canal7TV.ar@SD" tvg-logo="https://i.imgur.com/iJMH0UK.png" group-title="Generales - Argentina",Canal 7 TV (720p)
 https://stream.arcast.com.ar/envivo/castv/playlist.m3u8
+#EXTINF:-1 tvg-id="Canal99Miramar.ar@SD" tvg-logo="https://i.imgur.com/PblsZxz.jpeg" group-title="Generales - Argentina",Canal 99 Miramar
+https://vivo.solumedia.com:19360/cardinal/cardinal.m3u8
 #EXTINF:-1 tvg-id="Canal9RioCuarto.ar@SD" tvg-logo="https://i.imgur.com/0CmJqGe.png" group-title="Generales - Argentina",Canal 9 Rio Cuarto (1080p)
 https://tc13.johanecruzpolanco.workers.dev/h/WyJodHRwczovL3R2LnN0cmVhbWNhc3RoZC5jb206MzI0OSIsImh0dHBzOi8vY2FuYWw5cmlvY3VhcnRvLmNvbS5hci8iXQ.QIh-frzSjjR-EMnIVxS0vg/live/canal9riocuartolive.m3u8
 #EXTINF:-1 tvg-id="CanalProvincial.ar@SD" tvg-logo="https://i.imgur.com/bXHHtcb.png" group-title="Generales - Argentina",Canal Provincial (360p)
@@ -1831,8 +1835,6 @@ https://cdn1.tvlin.net/open/telesol/playlist.m3u8
 https://mistserver.telpin.com.ar:8443/hls/telpinlive/index.m3u8
 #EXTINF:-1 tvg-logo="https://tvabierta.net/tevex.png" tvg-country="AR" group-title="Generales - Argentina",Tevex
 https://v4.tustreaming.cl/tevexinter/index.m3u8
-#EXTINF:-1 tvg-id="TIVTelevision.ar@SD" tvg-logo="https://i.imgur.com/gsgXGEj.png" group-title="Generales - Argentina",TIV Television (720p)
-https://videohd.live:19360/8008/8008.m3u8
 #EXTINF:-1 tvg-id="TVCanal72.ar@SD" tvg-logo="https://tvcanal72.com.ar/wp-content/uploads/2022/08/LOGO-CANAL-72-1-1024x256.png" group-title="Generales - Argentina",TV Canal 72
 https://stmv1.voxtvhd.com.br/canal72tv2/canal72tv2/playlist.m3u8
 #EXTINF:-1 tvg-id="TVPublicaFueguina.ar@SD" tvg-logo="https://i.imgur.com/4dUvFqa.png" group-title="Generales - Argentina",TV Publica Fueguina (1080p)
@@ -1869,6 +1871,8 @@ https://edge.enhdtv.com/faptv/index.m3u8
 https://183.giatvcdn.com/giatv/giatv-NEOGOGOPLAY/NEOGOGOPLAY/playlist.m3u8
 #EXTINF:-1 tvg-id="ImperialTV.bo@SD" tvg-logo="https://i.ibb.co/8XHSVWY/IMG-20210613-153444.png" group-title="Generales - Bolivia",Imperial TV (720p)
 https://tv.centaurychile.com/imperial/streams/EnCyCiwNLsqEQ2kv2852222720686498.m3u8
+#EXTINF:-1 tvg-id="PIMEDIATV.bo@SD" tvg-logo="https://pimediatv.weebly.com/uploads/1/2/8/7/12877343/published/pigran.png" group-title="Generales - Bolivia",PI MEDIA TV (1080p)
+https://183.giatvcdn.com/ssh101/ssh101/bolivianews/playlist.m3u8
 #EXTINF:-1 tvg-id="PTV.bo@SD" tvg-logo="https://i.imgur.com/vPvR7dX.png" group-title="Generales - Bolivia",PTV (Bolivia) (720p)
 https://giatv.bozztv.com/giatv/giatv-PTVonLINE/PTVonLINE/playlist.m3u8
 #EXTINF:-1 tvg-id="RadioCentro.bo@SD" tvg-logo="https://static2.mytuner.mobi/media/tvos_radios/574/radio-centro-fm.e939fb1e.png" group-title="Generales - Bolivia",Radio Centro (720p)
@@ -1883,8 +1887,6 @@ https://183.giatvcdn.com/ssh101/ssh101/ratvbol/playlist.m3u8
 https://2-fss-2.streamhoster.com/pl_120/200226-1449024-1/playlist.m3u8
 #EXTINF:-1 tvg-id="SABCOVision.bo@SD" tvg-logo="https://i.imgur.com/1psliIs.jpeg" group-title="Generales - Bolivia",SABCO Vision (720p)
 https://59d39900ebfb8.streamlock.net/rytqrolive/rytqrolive/playlist.m3u8
-#EXTINF:-1 tvg-id="SigloXXITV.bo@SD" tvg-logo="https://i.imgur.com/d1N2WzD.png" group-title="Generales - Bolivia",Siglo XXI TV (720p)
-https://edge.enhdtv.com/sigloxxi/index.m3u8
 #EXTINF:-1 tvg-id="SPCCanal15.bo@SD" tvg-logo="https://i.imgur.com/8GzjELt.jpeg" group-title="Generales - Bolivia",SPC Canal 15 (1080p)
 https://183.giatvcdn.com/giatv/giatv-1762252013SPC/1762252013SPC/playlist.m3u8
 #EXTINF:-1 tvg-id="SucremantaTV.bo@SD" tvg-logo="https://i.imgur.com/noN0Yhe.png" group-title="Generales - Bolivia",Sucremanta TV (1080p)
@@ -2145,8 +2147,6 @@ https://videostreaming2.vsgtech.co:3470/live/canaltvnlive.m3u8
 https://movil.ejeserver.com/live/veotv.m3u8
 #EXTINF:-1 tvg-id="CotoBrusTV.cr@SD" tvg-logo="https://i.ibb.co/vJZqrFY/a4ed367c69c23110d458a332af95be0be64566f288ccb5f261689344e6ba5e0d.png" group-title="Generales - Costa Rica",Coto Brus TV (720p)
 https://cloudvideo.servers10.com:8081/8030/index.m3u8
-#EXTINF:-1 tvg-id="GuatusoTV.cr@SD" tvg-logo="https://www.grupodgrajal.com/images/logoguatusochannel.png" group-title="Generales - Costa Rica",Guatuso TV (720p)
-https://5cf4a2c2512a2.streamlock.net/8176/8176/playlist.m3u8
 #EXTINF:-1 tvg-id="LosSantosTV.cr@SD" tvg-logo="https://lossantostv.com/logolstv.png" group-title="Generales - Costa Rica",Los Santos TV (1080i)
 https://tc13.johanecruzpolanco.workers.dev/h/WyJodHRwczovL3RpcXVpY2lhdHYuY29tIiwiaHR0cHM6Ly9sb3NzYW50b3N0di5jb20iXQ.dQ6i3azOSL4OIFKQTO0w-g/hls/lstv.m3u8
 #EXTINF:-1 tvg-id="SanVitoTelevision.cr@SD" tvg-logo="https://i.imgur.com/Yd7JOxr.png" group-title="Generales - Costa Rica",San Vito Television
@@ -2303,6 +2303,8 @@ https://183.giatvcdn.com/giatv/giatv-worldtvgt/worldtvgt/playlist.m3u8
 https://s.emisoras.tv:8081/atv/index.m3u8
 #EXTINF:-1 tvg-id="AztecaHonduras.hn@SD" tvg-logo="https://i.imgur.com/sxFh1dw.png" group-title="Generales - Honduras",Azteca Honduras (720p)
 https://mdstrm.com/live-stream-playlist/65a1d2fd7e7f14355550d570.m3u8
+#EXTINF:-1 tvg-id="Canal7TalangaVision.hn@SD" tvg-logo="https://i.ibb.co/0cqcyz4/Logo-2020-azul-El-lider-de-la-zona.png" group-title="Generales - Honduras",Canal 7 Talanga Vision (720p)
+https://amixtv.com:8081/talangavision/index.m3u8
 #EXTINF:-1 tvg-id="CHTV.hn@SD" tvg-logo="https://i.imgur.com/QLQgwc6.png" group-title="Generales - Honduras",CHTV (1080p)
 https://viewhn.com/chtv/live/playlist.m3u8
 #EXTINF:-1 tvg-id="DTV.hn@SD" tvg-logo="https://i.imgur.com/UpsLEAV.png" group-title="Generales - Honduras",DTV (Honduras) (720p)
@@ -2375,6 +2377,8 @@ https://channel01-onlymex.akamaized.net/hls/live/2022749/event01/index.m3u8
 https://5e50264bd6766.streamlock.net/mexiquense/videomexiquense/playlist.m3u8
 #EXTINF:-1 tvg-logo="https://tvabierta.net/milenio.png" tvg-country="MX" group-title="Generales - México",Milenio
 https://mdstrm.com/live-stream-playlist/610178c7db32a4112d994650.m3u8
+#EXTINF:-1 tvg-id="NayaritComunica.mx@SD" tvg-logo="https://i.imgur.com/aZCTkjU.jpg" group-title="Generales - México",Nayarit Comunica (1080p)
+https://live.iplanay.gob.mx/hls/nayarittv.m3u8
 #EXTINF:-1 tvg-name="NRT 4 Monclova" tvg-logo="https://i.imgur.com/IudKE0n.png" tvg-id="noticiasnrt.com" tvg-chno="6" tvg-country="MX" group-title="Generales - México",NRT 4 Monclova
 https://59e88b197fb16.streamlock.net:4443/live/canal4/playlist.m3u8
 #EXTINF:-1 tvg-id="NueveTV.mx@SD" tvg-logo="https://i.imgur.com/3fzB7zY.png" group-title="Generales - México",Nueve TV (720p)
@@ -2431,8 +2435,6 @@ https://tvmaxsa.com.py/hls/FB-430927919930380-0-AbzjnbAzAIR0NaFg.m3u8
 https://video.hostingcaaguazu.com:19360/canal8cvs/canal8cvs.m3u8
 #EXTINF:-1 tvg-id="Gen.py@SD" tvg-logo="https://i.imgur.com/vEMnZF4.png" group-title="Generales - Paraguay",Gen
 https://tc13.johanecruzpolanco.workers.dev/h/WyJodHRwczovL3R2Lm1pdHZwYXJhZ3VheS5jb20iLCJodHRwcyUzQS8vZ2VudHYuZGVzZGVweWxhYnMuY29tL0V4dGVybmFsL2dlbnR2Il0.IldrnkRhNVr2niqijd6uzw/hls?origin=https%3A//www.gen.com.py&referer=https%3A//gentv.desdepylabs.com/External/gentv&type=hls&url=https%3A%2F%2Fcopacogen.desdeparaguay.net%2Fgentv%2Fgentv_py_baja%2Fchunklist_w2016222336.m3u8%3Fk%3D6de8e821fe4afa30bafdeab37d3d09300b830f37e1c3a1499ce23c9220df2ba8%26exp%3D1794402945
-#EXTINF:-1 tvg-id="InvasivaTV.py@SD" tvg-logo="https://i.imgur.com/R9E6jEC.png" group-title="Generales - Paraguay",Invasiva TV (720p)
-https://tv-omega-nine.vercel.app/hls/live.m3u8
 #EXTINF:-1 tvg-id="OccidentalTV.py@SD" tvg-logo="https://i.imgur.com/8IRBA9h.png" group-title="Generales - Paraguay",Occidental TV
 https://video.wilohosting.com:19360/occidentaltv/occidentaltv.m3u8
 #EXTINF:-1 tvg-id="OviedoTV.py@SD" tvg-logo="https://i.imgur.com/6OlfgSQ.png" group-title="Generales - Paraguay",Oviedo TV
@@ -2447,8 +2449,6 @@ https://video.hostingcaaguazu.com:19360/rbtv/rbtv.m3u8
 https://video.wilohosting.com:19360/redinteriortv/redinteriortv.m3u8
 #EXTINF:-1 tvg-id="RegionalTVYaguaron.py@SD" tvg-logo="https://i.imgur.com/iL5JnSy.jpeg" group-title="Generales - Paraguay",Regional TV Yaguaron (1080p)
 https://video.hostingcaaguazu.com:19360/regionaltv/regionaltv.m3u8
-#EXTINF:-1 tvg-id="TVAire.py@SD" tvg-logo="https://i.imgur.com/7gHFKPZ.png" group-title="Generales - Paraguay",TV Aire
-https://video.hostingcaaguazu.com:19360/tvairepy/tvairepy.m3u8
 #EXTINF:-1 tvg-id="TVCanindeyu.py@SD" tvg-logo="https://i.imgur.com/cateqjx.jpeg" group-title="Generales - Paraguay",TV Canindeyu (1080p)
 https://video.hostingcaaguazu.com:19360/tvcanindeyu/tvcanindeyu.m3u8
 #EXTINF:-1 tvg-id="UnionTV.py@SD" tvg-logo="https://i.imgur.com/No9YzNC.png" group-title="Generales - Paraguay",Union TV (1080p)
@@ -2485,6 +2485,8 @@ https://live-evg10.tv360.bitel.com.pe/bitel/canal25ayacucho/playlist.m3u8
 https://live-evg11.tv360.bitel.com.pe/bitel/mastvSRT/playlist.m3u8
 #EXTINF:-1 tvg-id="CANALMTelevision.pe@SD" tvg-logo="https://i.imgur.com/EcdNFuJ.png" group-title="Generales - Perú",CANAL M Television (720p)
 https://live-evg10.tv360.bitel.com.pe/bitel/anqaratv/playlist.m3u8
+#EXTINF:-1 tvg-id="CasmaTV.pe@SD" tvg-logo="https://i.imgur.com/42aE0nm.jpeg" group-title="Generales - Perú",Casma TV (1080p)
+https://micanal.ovh/livestreams/349.MH2YEGDCHBVR.m3u8
 #EXTINF:-1 tvg-id="CharapaTV.pe@SD" tvg-logo="https://i.imgur.com/tFRmMkf.png" group-title="Generales - Perú",Charapa TV (720p)
 https://live-evg10.tv360.bitel.com.pe/bitel/charapatvSRT/playlist.m3u8
 #EXTINF:-1 tvg-id="CNCCajamarca.pe@SD" tvg-logo="https://i.imgur.com/l9OJjoT.png" group-title="Generales - Perú",CNC Cajamarca (1080p)
@@ -2659,6 +2661,8 @@ https://cloud.fastchannel.es/manifiest/hls/prog9/tvo.m3u8
 https://astl-mainstr.qvixsolutions.com/asltvtu_ext/index.m3u8
 #EXTINF:-1 tvg-id="TVMparati.ve@SD" tvg-logo="https://intervenhosting.net/imagenes/tvmparati.jpg" group-title="Generales - Venezuela",TVM para ti (1080p)
 https://streamtv.intervenhosting.net:3529/live/tvmparatilive.m3u8
+#EXTINF:-1 tvg-id="TVOasisMonay.ve@SD" tvg-logo="https://i.imgur.com/hwd7osJ.jpeg" group-title="Generales - Venezuela",TV Oasis Monay (1080i)
+https://live.teve.pro/live/tvoasis/index.m3u8
 #EXTINF:-1 tvg-id="TVS.ve@SD" tvg-logo="https://i.imgur.com/J8ztiAN.png" group-title="Generales - Venezuela",TVS (Venezuela) (720p)
 https://vcp10.myplaytv.com/tvs/tvs/playlist.m3u8
 #EXTINF:-1 tvg-id="UniTV.ve@SD" tvg-logo="https://i.imgur.com/KLGeznX.png" group-title="Generales - Venezuela",UniTV (720p)
@@ -2941,6 +2945,8 @@ https://crtvg-mirarg-schlive.flumotion.cloud/crtvglive/smil:channel1PRG.smil/pla
 https://crtvg-xabarinr3-schlive.flumotion.cloud/crtvglive/smil:channel8PRG.smil/playlist.m3u8
 #EXTINF:-1 tvg-logo="https://graph.facebook.com/oxabarinclub/picture?width=200&height=200" tvg-country="ES" group-title="Generales - España",TVG Pequerrech@s
 https://crtvg-xabarinr1-schlive.flumotion.cloud/crtvglive/smil:channel6PRG.smil/playlist.m3u8
+#EXTINF:-1 tvg-logo="https://graph.facebook.com/CRTVG/picture?width=200&height=200" tvg-country="ES" group-title="Generales - España",TVG Universo Castelao
+https://crtvg-universo-castelao-schlive.flumotion.cloud/playlist.m3u8
 #EXTINF:-1 tvg-logo="https://graph.facebook.com/oxabarinclub/picture?width=200&height=200" tvg-country="ES" group-title="Generales - España",TVG Xabarin
 https://crtvg-infantil-schlive.flumotion.cloud/crtvglive/smil:channel5PRG.smil/playlist.m3u8
 #EXTINF:-1 tvg-logo="https://graph.facebook.com/tvhellin/picture?width=200&height=200" tvg-country="ES" group-title="Generales - España",TV Hellín
@@ -3097,8 +3103,6 @@ https://movil.ejeserver.com/live/nextv.m3u8
 https://media-tyo.hls.nhkworld.jp/hls/w/live/master.m3u8
 #EXTINF:-1 tvg-logo="https://graph.facebook.com/OmanTvGeneral/picture?width=200&height=200" group-title="Generales - Otros países",Oman TV
 https://partneta.cdn.mgmlcdn.com/omantv/smil:omantv.stream.smil/master.m3u8
-#EXTINF:-1 tvg-id="OndaCadiz.TV" tvg-logo="https://graph.facebook.com/ondacadiz/picture?width=200&height=200" tvg-country="ES" group-title="Generales - Otros países",Onda Cádiz
-https://ondacadiztv.es:30443/octv/directo_multi/playlist.m3u8
 #EXTINF:-1 tvg-id="PopularMU.TV" tvg-logo="https://pbs.twimg.com/profile_images/2116849690226380800/JoFN9Vgz_200x200.jpg" tvg-country="ES" group-title="Generales - Otros países",Popular TV Murcia
 https://stream-us-east-1.getpublica.com/playlist.m3u8?network_id=12690&live=1
 #EXTINF:-1 tvg-logo="https://graph.facebook.com/quierotvGDL/picture?width=200&height=200" group-title="Generales - Otros países",Quiero TV México
@@ -3911,235 +3915,235 @@ https://tc13.johanecruzpolanco.workers.dev/pluto/es/5f1acc91cc9e1b000711ff21.m3u
 https://tc13.johanecruzpolanco.workers.dev/pluto/es/65dded9a0d456100081417ae.m3u8
 #EXTINF:-1 tvg-id="65ddec1ef7f0af0008be4b65" tvg-logo="https://images.pluto.tv/channels/65ddec1ef7f0af0008be4b65/colorLogoPNG.png" tvg-country="ES" group-title="Pluto TV España",Pluto TV Series Sci-Fi
 https://tc13.johanecruzpolanco.workers.dev/pluto/es/65ddec1ef7f0af0008be4b65.m3u8
-#EXTINF:-1 tvg-id="US41000060J" tvg-logo="https://tvpdotcomdynamiclogopus.samsungcloud.tv/resize?url=https://tvpnlogopus.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/US41000060J_20260421T142354SQUARE.png&h=250" tvg-country="US" group-title="Samsung TV Plus",WAPA+
+#EXTINF:-1 tvg-id="US41000060J" tvg-logo="https://tvpnlogopus.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/US41000060J_20260421T142354SQUARE.png" tvg-country="US" group-title="Samsung TV Plus",WAPA+
 https://jmp2.uk/stvp-US41000060J
-#EXTINF:-1 tvg-id="USBB3200016HO" tvg-logo="https://tvpdotcomdynamiclogopus.samsungcloud.tv/resize?url=https://tvpnlogopus.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/USBB3200016HO_20260421T142051SQUARE.png&h=250" tvg-country="US" group-title="Samsung TV Plus",Telemundo Al Día
+#EXTINF:-1 tvg-id="USBB3200016HO" tvg-logo="https://tvpnlogopus.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/USBB3200016HO_20260421T142051SQUARE.png" tvg-country="US" group-title="Samsung TV Plus",Telemundo Al Día
 https://jmp2.uk/stvp-USBB3200016HO
-#EXTINF:-1 tvg-id="ES400002P5" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES400002P5_20261110T043458SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Cuéntame cómo pasó
+#EXTINF:-1 tvg-id="ES400002P5" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES400002P5_20261110T043458SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Cuéntame cómo pasó
 https://jmp2.uk/stvp-ES400002P5
-#EXTINF:-1 tvg-id="ESAJ3800006TT" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESAJ3800006TT_20241106T142236SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",MTV Cribs
+#EXTINF:-1 tvg-id="ESAJ3800006TT" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESAJ3800006TT_20241106T142236SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",MTV Cribs
 https://jmp2.uk/stvp-ESAJ3800006TT
-#EXTINF:-1 tvg-id="ESAJ380000226" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESAJ380000226_20241022T050331SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",MTV Originals
+#EXTINF:-1 tvg-id="ESAJ380000226" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESAJ380000226_20241022T050331SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",MTV Originals
 https://jmp2.uk/stvp-ESAJ380000226
-#EXTINF:-1 tvg-id="ES1600006S8" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES1600006S8_20260721T035558SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",LOL España
+#EXTINF:-1 tvg-id="ES1600006S8" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES1600006S8_20260721T035558SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",LOL España
 https://jmp2.uk/stvp-ES1600006S8
-#EXTINF:-1 tvg-id="ESAJ3800005C5" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESAJ3800005C5_20241022T050710SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Comedia Made in Spain
+#EXTINF:-1 tvg-id="ESAJ3800005C5" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESAJ3800005C5_20241022T050710SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Comedia Made in Spain
 https://jmp2.uk/stvp-ESAJ3800005C5
-#EXTINF:-1 tvg-id="ESAJ3800003LX" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESAJ3800003LX_20241022T050742SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",MTV Catfish
+#EXTINF:-1 tvg-id="ESAJ3800003LX" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESAJ3800003LX_20241022T050742SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",MTV Catfish
 https://jmp2.uk/stvp-ESAJ3800003LX
-#EXTINF:-1 tvg-id="ESBA1400006NP" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBA1400006NP_20260210T035845SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",FailArmy
+#EXTINF:-1 tvg-id="ESBA1400006NP" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBA1400006NP_20260210T035845SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",FailArmy
 https://jmp2.uk/stvp-ESBA1400006NP
-#EXTINF:-1 tvg-id="ESAJ4500023Y5" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESAJ4500023Y5_20241022T050750SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",People Are Awesome
+#EXTINF:-1 tvg-id="ESAJ4500023Y5" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESAJ4500023Y5_20241022T050750SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",People Are Awesome
 https://jmp2.uk/stvp-ESAJ4500023Y5
-#EXTINF:-1 tvg-id="ESAJ4500016BH" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESAJ4500016BH_20241022T050852SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",The Pet Collective
+#EXTINF:-1 tvg-id="ESAJ4500016BH" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESAJ4500016BH_20241022T050852SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",The Pet Collective
 https://jmp2.uk/stvp-ESAJ4500016BH
-#EXTINF:-1 tvg-id="ESBC2700008SK" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBC2700008SK_20241022T051028SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Just For Laughs
+#EXTINF:-1 tvg-id="ESBC2700008SK" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBC2700008SK_20241022T051028SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Just For Laughs
 https://jmp2.uk/stvp-ESBC2700008SK
-#EXTINF:-1 tvg-id="ES4300001K6" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES4300001K6_20251125T101421SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Chicas Guapas TV
+#EXTINF:-1 tvg-id="ES4300001K6" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES4300001K6_20251125T101421SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Chicas Guapas TV
 https://jmp2.uk/stvp-ES4300001K6
-#EXTINF:-1 tvg-id="ES26000025M" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES26000025M_20241210T052650SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",¡Hola! Play
+#EXTINF:-1 tvg-id="ES26000025M" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES26000025M_20241210T052650SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",¡Hola! Play
 https://jmp2.uk/stvp-ES26000025M
-#EXTINF:-1 tvg-id="ESBC3500002PW" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBC3500002PW_20241022T051025SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Ideas en 5 Minutos
+#EXTINF:-1 tvg-id="ESBC3500002PW" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBC3500002PW_20241022T051025SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Ideas en 5 Minutos
 https://jmp2.uk/stvp-ESBC3500002PW
-#EXTINF:-1 tvg-id="ES42000022E" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES42000022E_20251202T002550SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Xataka
+#EXTINF:-1 tvg-id="ES42000022E" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES42000022E_20251202T002550SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Xataka
 https://jmp2.uk/stvp-ES42000022E
-#EXTINF:-1 tvg-id="ESBD1300004IG" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBD1300004IG_20241022T050448SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Azteca Internacional
+#EXTINF:-1 tvg-id="ESBD1300004IG" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBD1300004IG_20241022T050448SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Azteca Internacional
 https://jmp2.uk/stvp-ESBD1300004IG
-#EXTINF:-1 tvg-id="ESBA3300033PL" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBA3300033PL_20241022T050532SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Encantador de Perros
+#EXTINF:-1 tvg-id="ESBA3300033PL" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBA3300033PL_20241022T050532SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Encantador de Perros
 https://jmp2.uk/stvp-ESBA3300033PL
-#EXTINF:-1 tvg-id="ES26000068D" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES26000068D_20260707T050942SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Estilo y Vida – Rakuten TV
+#EXTINF:-1 tvg-id="ES26000068D" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES26000068D_20260707T050942SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Estilo y Vida – Rakuten TV
 https://jmp2.uk/stvp-ES26000068D
-#EXTINF:-1 tvg-id="ES4700001VS" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES4700001VS_20260224T030748SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",2M
+#EXTINF:-1 tvg-id="ES4700001VS" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES4700001VS_20260224T030748SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",2M
 https://jmp2.uk/stvp-ES4700001VS
-#EXTINF:-1 tvg-id="ES4400002LI" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES4400002LI_20260707T050954SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Mi Casa
+#EXTINF:-1 tvg-id="ES4400002LI" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES4400002LI_20260707T050954SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Mi Casa
 https://jmp2.uk/stvp-ES4400002LI
-#EXTINF:-1 tvg-id="ES500005BP" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES500005BP_20250610T010520SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Águila Roja
+#EXTINF:-1 tvg-id="ES500005BP" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES500005BP_20250610T010520SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Águila Roja
 https://jmp2.uk/stvp-ES500005BP
-#EXTINF:-1 tvg-id="ESBD1300003VN" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBD1300003VN_20241022T050520SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Corazón
+#EXTINF:-1 tvg-id="ESBD1300003VN" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBD1300003VN_20241022T050520SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Corazón
 https://jmp2.uk/stvp-ESBD1300003VN
-#EXTINF:-1 tvg-id="ES440000327" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES440000327_20260915T035905SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Todo Drama
+#EXTINF:-1 tvg-id="ES440000327" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES440000327_20260915T035905SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Todo Drama
 https://jmp2.uk/stvp-ES440000327
-#EXTINF:-1 tvg-id="ES2900002JG" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES2900002JG_20250923T011554SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Los Gipsy Kings - Rakuten TV
+#EXTINF:-1 tvg-id="ES2900002JG" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES2900002JG_20250923T011554SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Los Gipsy Kings - Rakuten TV
 https://jmp2.uk/stvp-ES2900002JG
-#EXTINF:-1 tvg-id="ES200040YF" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES200040YF_20260127T040143SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Series K DRAMA
+#EXTINF:-1 tvg-id="ES200040YF" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES200040YF_20260127T040143SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Series K DRAMA
 https://jmp2.uk/stvp-ES200040YF
-#EXTINF:-1 tvg-id="ESBD4100001DU" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBD4100001DU_20261102T070311SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",K-Drama+
+#EXTINF:-1 tvg-id="ESBD4100001DU" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBD4100001DU_20261102T070311SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",K-Drama+
 https://jmp2.uk/stvp-ESBD4100001DU
-#EXTINF:-1 tvg-id="ES200041FT" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES200041FT_20260127T040140SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Series K COMEDIA ROMÁNTICA
+#EXTINF:-1 tvg-id="ES200041FT" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES200041FT_20260127T040140SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Series K COMEDIA ROMÁNTICA
 https://jmp2.uk/stvp-ES200041FT
-#EXTINF:-1 tvg-id="ES900001SH" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES900001SH_20250923T011557SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Mr Bean Animated
+#EXTINF:-1 tvg-id="ES900001SH" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES900001SH_20250923T011557SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Mr Bean Animated
 https://jmp2.uk/stvp-ES900001SH
-#EXTINF:-1 tvg-id="ESBA3300029UG" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBA3300029UG_20241022T051014SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",El Comisario
+#EXTINF:-1 tvg-id="ESBA3300029UG" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBA3300029UG_20241022T051014SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",El Comisario
 https://jmp2.uk/stvp-ESBA3300029UG
-#EXTINF:-1 tvg-id="ES80000246" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES80000246_20260811T161506SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Los asesinatos de Midsomer
+#EXTINF:-1 tvg-id="ES80000246" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES80000246_20260811T161506SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Los asesinatos de Midsomer
 https://jmp2.uk/stvp-ES80000246
-#EXTINF:-1 tvg-id="ES2600001MC" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES2600001MC_20250722T005647SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Forensic Files
+#EXTINF:-1 tvg-id="ES2600001MC" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES2600001MC_20250722T005647SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Forensic Files
 https://jmp2.uk/stvp-ES2600001MC
-#EXTINF:-1 tvg-id="ES1600004JV" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES1600004JV_20250819T033248SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Todo Crimen
+#EXTINF:-1 tvg-id="ES1600004JV" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES1600004JV_20250819T033248SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Todo Crimen
 https://jmp2.uk/stvp-ES1600004JV
-#EXTINF:-1 tvg-id="ES33000025N" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES33000025N_20250715T004330SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Crimen & Historia
+#EXTINF:-1 tvg-id="ES33000025N" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES33000025N_20250715T004330SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Crimen & Historia
 https://jmp2.uk/stvp-ES33000025N
-#EXTINF:-1 tvg-id="ES2600005G9" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES2600005G9_20241126T043110SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Crimen - Rakuten TV
+#EXTINF:-1 tvg-id="ES2600005G9" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES2600005G9_20241126T043110SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Crimen - Rakuten TV
 https://jmp2.uk/stvp-ES2600005G9
-#EXTINF:-1 tvg-id="ES45000012U" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES45000012U_20251202T002544SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Alerta Cobra
+#EXTINF:-1 tvg-id="ES45000012U" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES45000012U_20251202T002544SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Alerta Cobra
 https://jmp2.uk/stvp-ES45000012U
-#EXTINF:-1 tvg-id="ES24000028L" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES24000028L_20251111T011935SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Ice Pilots
+#EXTINF:-1 tvg-id="ES24000028L" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES24000028L_20251111T011935SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Ice Pilots
 https://jmp2.uk/stvp-ES24000028L
-#EXTINF:-1 tvg-id="ES1600002QL" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES1600002QL_20250923T011551SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",La Fiebre del Jade
+#EXTINF:-1 tvg-id="ES1600002QL" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES1600002QL_20250923T011551SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",La Fiebre del Jade
 https://jmp2.uk/stvp-ES1600002QL
-#EXTINF:-1 tvg-id="ES2700002YP" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES2700002YP_20250805T005824SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Top Gear
+#EXTINF:-1 tvg-id="ES2700002YP" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES2700002YP_20250805T005824SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Top Gear
 https://jmp2.uk/stvp-ES2700002YP
-#EXTINF:-1 tvg-id="ES2800002MM" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES2800002MM_20251013T053451SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Mayday: Catástrofe Aérea
+#EXTINF:-1 tvg-id="ES2800002MM" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES2800002MM_20251013T053451SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Mayday: Catástrofe Aérea
 https://jmp2.uk/stvp-ES2800002MM
-#EXTINF:-1 tvg-id="ES12000024R" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES12000024R_20261026T043153SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Historia y Vida
+#EXTINF:-1 tvg-id="ES12000024R" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES12000024R_20261026T043153SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Historia y Vida
 https://jmp2.uk/stvp-ES12000024R
-#EXTINF:-1 tvg-id="ESBD1400003QN" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBD1400003QN_20260210T035856SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Royalworld - Nobleza y Dinastias
+#EXTINF:-1 tvg-id="ESBD1400003QN" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBD1400003QN_20260210T035856SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Royalworld - Nobleza y Dinastias
 https://jmp2.uk/stvp-ESBD1400003QN
-#EXTINF:-1 tvg-id="ES3200001F1" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES3200001F1_20260804T051214SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",BBC Earth
+#EXTINF:-1 tvg-id="ES3200001F1" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES3200001F1_20260804T051214SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",BBC Earth
 https://jmp2.uk/stvp-ES3200001F1
-#EXTINF:-1 tvg-id="ES1600003FF" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES1600003FF_20260421T125606SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Planeta Salvaje
+#EXTINF:-1 tvg-id="ES1600003FF" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES1600003FF_20260421T125606SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Planeta Salvaje
 https://jmp2.uk/stvp-ES1600003FF
-#EXTINF:-1 tvg-id="ESBC4700002TD" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBC4700002TD_20250722T005644SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Love the Planet
+#EXTINF:-1 tvg-id="ESBC4700002TD" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBC4700002TD_20250722T005644SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Love the Planet
 https://jmp2.uk/stvp-ESBC4700002TD
-#EXTINF:-1 tvg-id="ES3100002GL" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES3100002GL_20261026T043232SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Terra Mater Wild
+#EXTINF:-1 tvg-id="ES3100002GL" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES3100002GL_20261026T043232SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Terra Mater Wild
 https://jmp2.uk/stvp-ES3100002GL
-#EXTINF:-1 tvg-id="ESBC170000388" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBC170000388_20241022T051159SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",WaterBear
+#EXTINF:-1 tvg-id="ESBC170000388" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBC170000388_20241022T051159SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",WaterBear
 https://jmp2.uk/stvp-ESBC170000388
-#EXTINF:-1 tvg-id="ES7000088K" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES7000088K_20260901T054146SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Space Live
+#EXTINF:-1 tvg-id="ES7000088K" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES7000088K_20260901T054146SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Space Live
 https://jmp2.uk/stvp-ES7000088K
-#EXTINF:-1 tvg-id="ESAJ3800007PC" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESAJ3800007PC_20241022T050753SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Pluto TV Cocina
+#EXTINF:-1 tvg-id="ESAJ3800007PC" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESAJ3800007PC_20241022T050753SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Pluto TV Cocina
 https://jmp2.uk/stvp-ESAJ3800007PC
-#EXTINF:-1 tvg-id="ES300033TI" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES300033TI_20250805T005128SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Viajes & Sabores
+#EXTINF:-1 tvg-id="ES300033TI" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES300033TI_20250805T005128SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Viajes & Sabores
 https://jmp2.uk/stvp-ES300033TI
-#EXTINF:-1 tvg-id="ESBC27000040I" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBC27000040I_20260818T051644SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Journy TV
+#EXTINF:-1 tvg-id="ESBC27000040I" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBC27000040I_20260818T051644SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Journy TV
 https://jmp2.uk/stvp-ESBC27000040I
-#EXTINF:-1 tvg-id="ES300034BT" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES300034BT_20260818T050609SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Actualidad 360
+#EXTINF:-1 tvg-id="ES300034BT" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES300034BT_20260818T050609SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Actualidad 360
 https://jmp2.uk/stvp-ES300034BT
-#EXTINF:-1 tvg-id="ES260000968" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES260000968_20260707T050947SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Euronews EN DIRECTO
+#EXTINF:-1 tvg-id="ES260000968" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES260000968_20260707T050947SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Euronews EN DIRECTO
 https://jmp2.uk/stvp-ES260000968
-#EXTINF:-1 tvg-id="ESBD1100001PQ" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBD1100001PQ_20241106T142311SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",FRANCE 24 FAST
+#EXTINF:-1 tvg-id="ESBD1100001PQ" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBD1100001PQ_20241106T142311SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",FRANCE 24 FAST
 https://jmp2.uk/stvp-ESBD1100001PQ
-#EXTINF:-1 tvg-id="ES1300001QC" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES1300001QC_20250902T003627SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",DW
+#EXTINF:-1 tvg-id="ES1300001QC" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES1300001QC_20250902T003627SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",DW
 https://jmp2.uk/stvp-ES1300001QC
-#EXTINF:-1 tvg-id="ESBA3300024AJ" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBA3300024AJ_20260421T123714SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Bloomberg TV+
+#EXTINF:-1 tvg-id="ESBA3300024AJ" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBA3300024AJ_20260421T123714SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Bloomberg TV+
 https://jmp2.uk/stvp-ESBA3300024AJ
-#EXTINF:-1 tvg-id="ES30000091V" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES30000091V_20241022T050555SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",MyPadel TV
+#EXTINF:-1 tvg-id="ES30000091V" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES30000091V_20241022T050555SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",MyPadel TV
 https://jmp2.uk/stvp-ES30000091V
-#EXTINF:-1 tvg-id="ES4300004JP" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES4300004JP_20260120T031337SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Rugby Challenge
+#EXTINF:-1 tvg-id="ES4300004JP" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES4300004JP_20260120T031337SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Rugby Challenge
 https://jmp2.uk/stvp-ES4300004JP
-#EXTINF:-1 tvg-id="ES1700007B1" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES1700007B1_20261208T061004SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Manchester City
+#EXTINF:-1 tvg-id="ES1700007B1" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/10/ES1700007B1_20261208T061004.png" tvg-country="ES" group-title="Samsung TV Plus",Manchester City
 https://jmp2.uk/stvp-ES1700007B1
-#EXTINF:-1 tvg-id="ESBC2700009B4" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBC2700009B4_20251028T011349SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",FIFA+
+#EXTINF:-1 tvg-id="ESBC2700009B4" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBC2700009B4_20251028T011349SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",FIFA+
 https://jmp2.uk/stvp-ESBC2700009B4
-#EXTINF:-1 tvg-id="ES51000017V" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES51000017V_20260120T031334SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Rally.TV FAST+
+#EXTINF:-1 tvg-id="ES51000017V" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES51000017V_20260120T031334SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Rally.TV FAST+
 https://jmp2.uk/stvp-ES51000017V
-#EXTINF:-1 tvg-id="ES3400002PY" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES3400002PY_20250121T012834SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Surf Channel
+#EXTINF:-1 tvg-id="ES3400002PY" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES3400002PY_20250121T012834SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Surf Channel
 https://jmp2.uk/stvp-ES3400002PY
-#EXTINF:-1 tvg-id="ESBD2900001P9" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBD2900001P9_20241022T051205SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",World Poker Tour
+#EXTINF:-1 tvg-id="ESBD2900001P9" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBD2900001P9_20241022T051205SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",World Poker Tour
 https://jmp2.uk/stvp-ESBD2900001P9
-#EXTINF:-1 tvg-id="ES3600002W5" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES3600002W5_20261117T041748SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Vevo Navidad
+#EXTINF:-1 tvg-id="ES3600002W5" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES3600002W5_20261117T041748SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Vevo Navidad
 https://jmp2.uk/stvp-ES3600002W5
-#EXTINF:-1 tvg-id="ESBC2100002LV" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBC2100002LV_20260707T051048SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Vevo Latino
+#EXTINF:-1 tvg-id="ESBC2100002LV" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBC2100002LV_20260707T051048SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Vevo Latino
 https://jmp2.uk/stvp-ESBC2100002LV
-#EXTINF:-1 tvg-id="ESBD230000289" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBD230000289_20250513T005434SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Vevo Retro
+#EXTINF:-1 tvg-id="ESBD230000289" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBD230000289_20250513T005434SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Vevo Retro
 https://jmp2.uk/stvp-ESBD230000289
-#EXTINF:-1 tvg-id="ESBA3300043M0" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBA3300043M0_20241022T051131SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Trace Urban
+#EXTINF:-1 tvg-id="ESBA3300043M0" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBA3300043M0_20241022T051131SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Trace Urban
 https://jmp2.uk/stvp-ESBA3300043M0
-#EXTINF:-1 tvg-id="ES2500001F9" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES2500001F9_20241023T143110SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Cool Summer Channel
+#EXTINF:-1 tvg-id="ES2500001F9" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES2500001F9_20241023T143110SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Cool Summer Channel
 https://jmp2.uk/stvp-ES2500001F9
-#EXTINF:-1 tvg-id="ES1700005ME" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES1700005ME_20251013T053458SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",NEW KPOP
+#EXTINF:-1 tvg-id="ES1700005ME" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES1700005ME_20251013T053458SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",NEW KPOP
 https://jmp2.uk/stvp-ES1700005ME
-#EXTINF:-1 tvg-id="ES3900001QG" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES3900001QG_20260915T035740SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",CJ ENM K-POP
+#EXTINF:-1 tvg-id="ES3900001QG" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES3900001QG_20260915T035740SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",CJ ENM K-POP
 https://jmp2.uk/stvp-ES3900001QG
-#EXTINF:-1 tvg-id="ESBA1500001C4" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBA1500001C4_20260915T043012SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Deluxe Lounge HD
+#EXTINF:-1 tvg-id="ESBA1500001C4" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBA1500001C4_20260915T043012SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Deluxe Lounge HD
 https://jmp2.uk/stvp-ESBA1500001C4
-#EXTINF:-1 tvg-id="ES190000224" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES190000224_20260528T055738SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Cozy Vibes
+#EXTINF:-1 tvg-id="ES190000224" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES190000224_20260528T055738SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Cozy Vibes
 https://jmp2.uk/stvp-ES190000224
-#EXTINF:-1 tvg-id="ES1900003JT" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES1900003JT_20260528T055908SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Storm Vibes
+#EXTINF:-1 tvg-id="ES1900003JT" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES1900003JT_20260528T055908SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Storm Vibes
 https://jmp2.uk/stvp-ES1900003JT
-#EXTINF:-1 tvg-id="ES1800006ZS" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES1800006ZS_20260528T055835SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Rainy Day Vibes
+#EXTINF:-1 tvg-id="ES1800006ZS" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES1800006ZS_20260528T055835SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Rainy Day Vibes
 https://jmp2.uk/stvp-ES1800006ZS
-#EXTINF:-1 tvg-id="ES1800009VX" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES1800009VX_20261006T033907SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Winter Vibes
+#EXTINF:-1 tvg-id="ES1800009VX" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES1800009VX_20261006T033907SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Winter Vibes
 https://jmp2.uk/stvp-ES1800009VX
-#EXTINF:-1 tvg-id="ES1800007GH" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES1800007GH_20260528T055756SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Island Vibes
+#EXTINF:-1 tvg-id="ES1800007GH" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES1800007GH_20260528T055756SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Island Vibes
 https://jmp2.uk/stvp-ES1800007GH
-#EXTINF:-1 tvg-id="ES1800008X7" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES1800008X7_20260528T055815SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Ocean Vibes
+#EXTINF:-1 tvg-id="ES1800008X7" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES1800008X7_20260528T055815SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Ocean Vibes
 https://jmp2.uk/stvp-ES1800008X7
-#EXTINF:-1 tvg-id="ES2200001SF" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES2200001SF_20260609T042949SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Fireplace Vibes
+#EXTINF:-1 tvg-id="ES2200001SF" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES2200001SF_20260609T042949SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Fireplace Vibes
 https://jmp2.uk/stvp-ES2200001SF
-#EXTINF:-1 tvg-id="ES5000001CS" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES5000001CS_20250218T035957SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",LooLoo Kids
+#EXTINF:-1 tvg-id="ES5000001CS" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES5000001CS_20250218T035957SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",LooLoo Kids
 https://jmp2.uk/stvp-ES5000001CS
-#EXTINF:-1 tvg-id="ESBD130000205" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBD130000205_20241022T050609SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Pitufo TV
+#EXTINF:-1 tvg-id="ESBD130000205" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBD130000205_20241022T050609SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Pitufo TV
 https://jmp2.uk/stvp-ESBD130000205
-#EXTINF:-1 tvg-id="ES17000065P" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES17000065P_20260915T035727SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",BABY SHARK TV
+#EXTINF:-1 tvg-id="ES17000065P" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES17000065P_20260915T035727SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",BABY SHARK TV
 https://jmp2.uk/stvp-ES17000065P
-#EXTINF:-1 tvg-id="ES4800002OZ" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES4800002OZ_20250121T012820SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Caillou
+#EXTINF:-1 tvg-id="ES4800002OZ" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES4800002OZ_20250121T012820SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Caillou
 https://jmp2.uk/stvp-ES4800002OZ
-#EXTINF:-1 tvg-id="ESBC3900004ED" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBC3900004ED_20250211T014050SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Pocoyó
+#EXTINF:-1 tvg-id="ESBC3900004ED" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBC3900004ED_20250211T014050SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Pocoyó
 https://jmp2.uk/stvp-ESBC3900004ED
-#EXTINF:-1 tvg-id="ES4400005EJ" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES4400005EJ_20251209T004308SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Cry Babies
+#EXTINF:-1 tvg-id="ES4400005EJ" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES4400005EJ_20251209T004308SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Cry Babies
 https://jmp2.uk/stvp-ES4400005EJ
-#EXTINF:-1 tvg-id="ES1600007AI" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES1600007AI_20260721T035643SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Teletubbies
+#EXTINF:-1 tvg-id="ES1600007AI" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES1600007AI_20260721T035643SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Teletubbies
 https://jmp2.uk/stvp-ES1600007AI
-#EXTINF:-1 tvg-id="ESBD5100001G0" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBD5100001G0_20250729T045047SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",SuperToons TV
+#EXTINF:-1 tvg-id="ESBD5100001G0" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBD5100001G0_20250729T045047SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",SuperToons TV
 https://jmp2.uk/stvp-ESBD5100001G0
-#EXTINF:-1 tvg-id="ESBD3200002V5" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBD3200002V5_20250307T152147SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",La Abeja Maya
+#EXTINF:-1 tvg-id="ESBD3200002V5" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBD3200002V5_20250307T152147SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",La Abeja Maya
 https://jmp2.uk/stvp-ESBD3200002V5
-#EXTINF:-1 tvg-id="ESBD2300003S5" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBD2300003S5_20251013T053506SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Rabbids : La invasion
+#EXTINF:-1 tvg-id="ESBD2300003S5" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBD2300003S5_20251013T053506SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Rabbids : La invasion
 https://jmp2.uk/stvp-ESBD2300003S5
-#EXTINF:-1 tvg-id="ESBA33000324U" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBA33000324U_20241022T050615SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Rugrats
+#EXTINF:-1 tvg-id="ESBA33000324U" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBA33000324U_20241022T050615SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Rugrats
 https://jmp2.uk/stvp-ESBA33000324U
-#EXTINF:-1 tvg-id="ESBA33000262Z" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBA33000262Z_20250307T152119SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Bob Esponja
+#EXTINF:-1 tvg-id="ESBA33000262Z" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBA33000262Z_20250307T152119SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Bob Esponja
 https://jmp2.uk/stvp-ESBA33000262Z
-#EXTINF:-1 tvg-id="ES4400001N3" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES4400001N3_20260421T125609SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Las 3 Mellizas
+#EXTINF:-1 tvg-id="ES4400001N3" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES4400001N3_20260421T125609SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Las 3 Mellizas
 https://jmp2.uk/stvp-ES4400001N3
-#EXTINF:-1 tvg-id="ES2100002BU" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES2100002BU_20260901T054127SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Pingu
+#EXTINF:-1 tvg-id="ES2100002BU" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES2100002BU_20260901T054127SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Pingu
 https://jmp2.uk/stvp-ES2100002BU
-#EXTINF:-1 tvg-id="ESAJ38000046O" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESAJ38000046O_20241022T050405SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Pluto TV Kids
+#EXTINF:-1 tvg-id="ESAJ38000046O" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESAJ38000046O_20241022T050405SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Pluto TV Kids
 https://jmp2.uk/stvp-ESAJ38000046O
-#EXTINF:-1 tvg-id="ESBA3300028OE" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBA3300028OE_20241022T050631SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",iCarly
+#EXTINF:-1 tvg-id="ESBA3300028OE" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBA3300028OE_20241022T050631SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",iCarly
 https://jmp2.uk/stvp-ESBA3300028OE
-#EXTINF:-1 tvg-id="ES700004C8" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES700004C8_20260127T040120SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Runtime Christmas
+#EXTINF:-1 tvg-id="ES700004C8" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES700004C8_20260127T040120SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Runtime Christmas
 https://jmp2.uk/stvp-ES700004C8
-#EXTINF:-1 tvg-id="ES260001081" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES260001081_20261102T070254SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",100% Navidad - Rakuten TV
+#EXTINF:-1 tvg-id="ES260001081" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES260001081_20261102T070254SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",100% Navidad - Rakuten TV
 https://jmp2.uk/stvp-ES260001081
-#EXTINF:-1 tvg-id="ESBC1700004PX" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBC1700004PX_20250715T004332SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Trailers
+#EXTINF:-1 tvg-id="ESBC1700004PX" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBC1700004PX_20250715T004332SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Trailers
 https://jmp2.uk/stvp-ESBC1700004PX
-#EXTINF:-1 tvg-id="ESBC2700011AZ" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBC2700011AZ_20241022T050514SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Cines Verdi TV
+#EXTINF:-1 tvg-id="ESBC2700011AZ" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBC2700011AZ_20241022T050514SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Cines Verdi TV
 https://jmp2.uk/stvp-ESBC2700011AZ
-#EXTINF:-1 tvg-id="ESAJ3800001KT" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESAJ3800001KT_20241022T050403SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Pluto TV Cine Estelar
+#EXTINF:-1 tvg-id="ESAJ3800001KT" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESAJ3800001KT_20241022T050403SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Pluto TV Cine Estelar
 https://jmp2.uk/stvp-ESAJ3800001KT
-#EXTINF:-1 tvg-id="ESBC400001QQ" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBC400001QQ_20241022T050617SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Runtime
+#EXTINF:-1 tvg-id="ESBC400001QQ" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBC400001QQ_20241022T050617SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Runtime
 https://jmp2.uk/stvp-ESBC400001QQ
-#EXTINF:-1 tvg-id="ESBD800004KU" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBD800004KU_20260804T051244SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Runtime Romance
+#EXTINF:-1 tvg-id="ESBD800004KU" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBD800004KU_20260804T051244SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Runtime Romance
 https://jmp2.uk/stvp-ESBD800004KU
-#EXTINF:-1 tvg-id="ES2600012C9" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES2600012C9_20241022T050603SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Películas Románticas - Rakuten TV
+#EXTINF:-1 tvg-id="ES2600012C9" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES2600012C9_20241022T050603SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Películas Románticas - Rakuten TV
 https://jmp2.uk/stvp-ES2600012C9
-#EXTINF:-1 tvg-id="ES900002ZD" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES900002ZD_20250422T103210SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Todo Pasión
+#EXTINF:-1 tvg-id="ES900002ZD" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES900002ZD_20250422T103210SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Todo Pasión
 https://jmp2.uk/stvp-ES900002ZD
-#EXTINF:-1 tvg-id="ESBC2700012RP" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBC2700012RP_20241022T050510SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Cine Feel Good – Verdi TV
+#EXTINF:-1 tvg-id="ESBC2700012RP" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBC2700012RP_20241022T050510SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Cine Feel Good – Verdi TV
 https://jmp2.uk/stvp-ESBC2700012RP
-#EXTINF:-1 tvg-id="ESBD8000033W" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBD8000033W_20250722T005652SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Runtime Comedia
+#EXTINF:-1 tvg-id="ESBD8000033W" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBD8000033W_20250722T005652SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Runtime Comedia
 https://jmp2.uk/stvp-ESBD8000033W
-#EXTINF:-1 tvg-id="ESBC2700003T8" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBC2700003T8_20241022T050457SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Bigtime - Películas Gratis
+#EXTINF:-1 tvg-id="ESBC2700003T8" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBC2700003T8_20241022T050457SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Bigtime - Películas Gratis
 https://jmp2.uk/stvp-ESBC2700003T8
-#EXTINF:-1 tvg-id="ES2200003DA" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES2200003DA_20261110T043528SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Runtime Clásicos
+#EXTINF:-1 tvg-id="ES2200003DA" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES2200003DA_20261110T043528SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Runtime Clásicos
 https://jmp2.uk/stvp-ES2200003DA
-#EXTINF:-1 tvg-id="ES500008IU" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES500008IU_20260901T054052SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",FreeTV Clásico
+#EXTINF:-1 tvg-id="ES500008IU" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES500008IU_20260901T054052SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",FreeTV Clásico
 https://jmp2.uk/stvp-ES500008IU
-#EXTINF:-1 tvg-id="ES2800001G7" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES2800001G7_20250624T022314SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Planeta de Cine
+#EXTINF:-1 tvg-id="ES2800001G7" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES2800001G7_20250624T022314SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Planeta de Cine
 https://jmp2.uk/stvp-ES2800001G7
-#EXTINF:-1 tvg-id="ES3000008O8" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES3000008O8_20241022T050508SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Cine Español - Rakuten TV
+#EXTINF:-1 tvg-id="ES3000008O8" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES3000008O8_20241022T050508SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Cine Español - Rakuten TV
 https://jmp2.uk/stvp-ES3000008O8
-#EXTINF:-1 tvg-id="ES170000433" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES170000433_20251013T053454SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",NEW K-MOVIES
+#EXTINF:-1 tvg-id="ES170000433" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES170000433_20251013T053454SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",NEW K-MOVIES
 https://jmp2.uk/stvp-ES170000433
-#EXTINF:-1 tvg-id="ESBC40000248" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBC40000248_20250107T024921SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Action Movie Channel
+#EXTINF:-1 tvg-id="ESBC40000248" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBC40000248_20250107T024921SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Action Movie Channel
 https://jmp2.uk/stvp-ESBC40000248
-#EXTINF:-1 tvg-id="ES500004NO" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES500004NO_20250408T021816SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Sci-Fi - Rakuten TV
+#EXTINF:-1 tvg-id="ES500004NO" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES500004NO_20250408T021816SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Sci-Fi - Rakuten TV
 https://jmp2.uk/stvp-ES500004NO
-#EXTINF:-1 tvg-id="ES4100002WB" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES4100002WB_20261102T070300SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Thrillers - Rakuten TV
+#EXTINF:-1 tvg-id="ES4100002WB" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ES4100002WB_20261102T070300SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Thrillers - Rakuten TV
 https://jmp2.uk/stvp-ES4100002WB
-#EXTINF:-1 tvg-id="ESBD80000288" tvg-logo="https://tvpdotcomdynamiclogopeu.samsungcloud.tv/resize?url=https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBD80000288_20260915T035850SQUARE.png&h=250" tvg-country="ES" group-title="Samsung TV Plus",Runtime Acción
+#EXTINF:-1 tvg-id="ESBD80000288" tvg-logo="https://tvpnlogopeu.samsungcloud.tv/platform/image/sourcelogo/vc/00/02/34/ESBD80000288_20260915T035850SQUARE.png" tvg-country="ES" group-title="Samsung TV Plus",Runtime Acción
 https://jmp2.uk/stvp-ESBD80000288
 #EXTINF:-1 tvg-id="a-bocados" tvg-name="A bocados" tvg-logo="" group-title="Rakuten TV" channel-number="475",A bocados
 https://d39g1vxj2ef6in.cloudfront.net/v1/master/3fec3e5cac39a52b2132f9c66c83dae043dc17d4/prod-rakuten-stitched/master.m3u8?ads._fw_app_bundle=&ads._fw_app_store_url=rakuten.tv&ads._fw_content_category=IAB1&ads._fw_content_genre=cooking&ads._fw_content_language=es&ads._fw_content_rating=tv-14&ads._fw_deviceMake&ads._fw_device_model&ads._fw_devicetype=3-connected_tv&ads._fw_gdpr=1&ads._fw_gdpr_consent&ads._fw_is_lat=1&ads._ifa_type&ads.amznbrmid&ads.amznregion&ads.amznslots&ads.appName=RakutenTV&ads.app_version&ads.brand_name&ads.caid=IndigeniusSpanish&ads.content_livestream=0&ads.csid=zeus_es_abocados_ssai&ads.extra_eids&ads.gam_correlator&ads.google_ad_manager_nonce&ads.inv_partner_domain=rakuten.tv&ads.network_name=RakutenTV&ads.os_language&ads.placement=1&ads.prodq=1&ads.rakuten_content_type=live_channels&ads.rakuten_device_type=web&ads.rakuten_device_year&ads.rakuten_env=prod&ads.rakuten_market=es&ads.rakuten_pod_type=playerpage_midroll&ads.rakuten_rtv_content_id=6979&ads.rakuten_streaming_id=64fc92a7-6700-48c6-b817-d73baefdc839&ads.rakuten_user_type=visitor&ads.rtv_channel_name=a-bocados_es&ads.tivo_devcountry&ads.tivo_devmakedate&ads.tivo_mvpd&ads.tivo_platform&ads.tivo_usid&ads.tivo_uxloc&ads.xumo_channelId=88883131&ads.xumo_channel_id=88883131&ads.xumo_contentId=2459&ads.xumo_contentName=IndigeniusBonViajeSpanish&ads.xumo_ifa&ads.xumo_ifaType=ppid&ads.xumo_providerId=2459&ads.xumo_providerName=a-bocados-spa-rakutentv&ads.xumo_streamId=88883131
