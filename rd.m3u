@@ -75,8 +75,6 @@ https://host.streamingnation.live/p/3588/hybrid/play.m3u8
 https://cdnfox.hostlagarto.com/cct49/index.m3u8
 #EXTINF:-1 tvg-id="CVVisionTV.do" tvg-logo="https://tvabierta.net/cvvision.png" tvg-country="DO" group-title="DOMINICANOS",CV Visión
 https://eu1.servers10.com:8081/8128/index.m3u8
-#EXTINF:-1 tvg-id="TVDaja.do" tvg-logo="https://tvabierta.net/dajatv.png" tvg-country="DO" group-title="DOMINICANOS",Daja TV Canal 48
-https://stream1.28tv.online/DajaTVCanal48/index.m3u8
 #EXTINF:-1 tvg-id="Ecovision.do" tvg-logo="https://tvabierta.net/ecovision.png" tvg-country="DO" group-title="DOMINICANOS",Ecovisión
 https://streaming.grupomediosdelnorte.com:2020/hls/ecovision/ecovision.m3u8
 #EXTINF:-1 tvg-id="ElPuertoTV.do" tvg-logo="https://tvabierta.net/elpuertotv.png" tvg-country="DO" group-title="DOMINICANOS",El Puerto TV
@@ -189,8 +187,6 @@ https://soportedvb.click:3891/live/visionndvlive.m3u8
 https://ss2.tvrdomi.com:1936/xtremochannel/xtremochannel/playlist.m3u8
 #EXTINF:-1 tvg-logo="https://tvabierta.net/zol.png" tvg-country="DO" group-title="DOMINICANOS",Zol TV
 https://tc13.johanecruzpolanco.workers.dev/ts/x9ijobo.m3u8
-#EXTINF:-1 tvg-id="A7TV.do@HD" tvg-logo="https://a7tvjarabacoa.netlify.app/IMG_1968.PNG" group-title="DOMINICANOS - Regionales",A7 TV (720p) [Not 24/7]
-https://183.giatvcdn.com/ssh101/ssh101/a7tvjarabacoa/playlist.m3u8
 #EXTINF:-1 tvg-id="AcentoTV.do@SD" tvg-logo="https://i.imgur.com/jhiZfHf.png" group-title="DOMINICANOS - Regionales",Acento TV
 https://tc13.johanecruzpolanco.workers.dev/h/WyJodHRwczovL2FjZW50b3R2MDEuc3RyZWFtcHJvbGl2ZS5jb20iLCJodHRwczovL2FjZW50b3R2MDEuc3RyZWFtcHJvbGl2ZS5jb20vaS9jcC9obHMvcGxheWVyLmh0bWwiXQ.MJDao4BhBMhFegJeFuTqDg/hls/live.m3u8
 #EXTINF:-1 tvg-id="AguilaTV.do@HD" tvg-logo="https://www.vivalivetv.com/public/files/shows/0/1/3770-294x165-FFFFFF.jpg" group-title="DOMINICANOS - Regionales",Aguila TV (1080p) [Not 24/7]
@@ -453,8 +449,6 @@ https://streamtv.wnetwork.app/latoratv.m3u8
 https://183.giatvcdn.com/giatvplayout7/giatv-208343/playlist.m3u8
 #EXTINF:-1 tvg-id="TurismoRDTV.do@HD" tvg-logo="https://www.vivalivetv.com/public/files/shows/0/1/3800-294x165-FFFFFF.jpg" group-title="DOMINICANOS - Regionales",Turismo RDTV (720p) [Not 24/7]
 https://5790d294af2dc.streamlock.net/yosoyturismotv/live/playlist.m3u8
-#EXTINF:-1 tvg-id="TV10SanJuan.do@SD" tvg-logo="https://i.imgur.com/e2BXUdH.png" group-title="DOMINICANOS - Regionales",TV 10 San Juan (720p) [Not 24/7]
-https://59d39900ebfb8.streamlock.net/tv10sanjuan/tv10sanjuan/playlist.m3u8
 #EXTINF:-1 tvg-id="TVCanalSur.do@SD" tvg-logo="" group-title="DOMINICANOS - Regionales",TV Canal Sur (720p) [Not 24/7]
 https://streamtvs.tvcanalsur.com.do/hls/stream.m3u8
 #EXTINF:-1 tvg-id="TVCotuiCanal31.do@SD" tvg-logo="https://i.imgur.com/sMF7JDm.png" group-title="DOMINICANOS - Regionales",TV Cotui Canal 31 (1080p) [Not 24/7]
